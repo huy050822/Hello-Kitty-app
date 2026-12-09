@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Check, ChevronLeft, ChevronRight, Pencil, X } from 'lucide-react'
-import { supabase } from '../lib/supabase'
+import { useAppData } from '../context/AppDataContext'
 
 const WEEKDAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN']
 
@@ -11,82 +11,33 @@ function toDateKey(year: number, month: number, day: number): string {
 }
 
 export default function CycleCalendar() {
+  const { periodDays, savePeriodDays, isSupabaseReady, syncError } = useAppData()
   const now = useMemo(() => new Date(), [])
   const todayKey = toDateKey(now.getFullYear(), now.getMonth(), now.getDate())
 
   const [viewYear, setViewYear] = useState(now.getFullYear())
   const [viewMonth, setViewMonth] = useState(now.getMonth())
-  const [savedDays, setSavedDays] = useState<string[]>([])
   const [draftDays, setDraftDays] = useState<string[]>([])
   const [isEditing, setIsEditing] = useState(false)
   const [saving, setSaving] = useState(false)
   const [syncState, setSyncState] = useState<'idle' | 'syncing' | 'error'>('idle')
   const [syncMessage, setSyncMessage] = useState('')
 
-  const activeDays = isEditing ? draftDays : savedDays
+  const activeDays = isEditing ? draftDays : periodDays
   const activeSet = useMemo(() => new Set(activeDays), [activeDays])
 
   useEffect(() => {
-    if (!supabase) {
+    if (!isEditing) {
+      setDraftDays(periodDays)
+    }
+  }, [isEditing, periodDays])
+
+  useEffect(() => {
+    if (!isSupabaseReady) {
       setSyncState('error')
-      setSyncMessage('Chưa cấu hình Supabase; lịch chưa thể tải.')
-      return
+      setSyncMessage('Đang lưu trên thiết bị; Supabase chưa được cấu hình.')
     }
-
-    const client = supabase
-    let active = true
-
-    async function pullFromCloud() {
-      try {
-        const { data, error } = await client
-          .from('period_days')
-          .select('date_key')
-          .order('date_key', { ascending: true })
-
-        if (!active) return
-        if (error) {
-          console.error('Lỗi tải period_days:', error)
-          setSyncState('error')
-          setSyncMessage('Không thể tải dữ liệu cloud.')
-          return
-        }
-
-        const remoteDays = (data ?? []).map((row) => row.date_key as string)
-
-        if (!isEditing) {
-          setSavedDays(remoteDays)
-          setDraftDays(remoteDays)
-        }
-        setSyncState('idle')
-        setSyncMessage('')
-      } catch (error) {
-        if (active) {
-          console.error('Lỗi tải period_days:', error)
-          setSyncState('error')
-          setSyncMessage('Không thể kết nối cloud.')
-        }
-      }
-    }
-
-    setSyncState('syncing')
-    void pullFromCloud()
-
-    const channel = client
-      .channel('period-days-realtime')
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'period_days' },
-        () => {
-          void pullFromCloud()
-        },
-      )
-      .subscribe()
-
-    return () => {
-      active = false
-      void client.removeChannel(channel)
-    }
-  }, [isEditing])
+  }, [isSupabaseReady])
 
   const calendarCells = useMemo(() => {
     const firstDayOfMonth = new Date(viewYear, viewMonth, 1)
@@ -126,14 +77,14 @@ export default function CycleCalendar() {
   }
 
   function startEditing() {
-    setDraftDays(savedDays)
+    setDraftDays(periodDays)
     setSyncMessage('')
     setSyncState('idle')
     setIsEditing(true)
   }
 
   function cancelEditing() {
-    setDraftDays(savedDays)
+    setDraftDays(periodDays)
     setSyncMessage('')
     setSyncState('idle')
     setIsEditing(false)
@@ -155,39 +106,23 @@ export default function CycleCalendar() {
     if (saving) return
     const finalDays = Array.from(new Set(draftDays)).sort()
 
-    if (!supabase) {
-      setSyncState('error')
-      setSyncMessage('Chưa cấu hình Supabase; không thể lưu lịch.')
-      return
-    }
-
     setSaving(true)
     setSyncState('syncing')
     setSyncMessage('')
-    const previousSet = new Set(savedDays)
-    const finalSet = new Set(finalDays)
-    const toInsert = finalDays
-      .filter((key) => !previousSet.has(key))
-      .map((date_key) => ({ date_key }))
-    const toDelete = savedDays.filter((key) => !finalSet.has(key))
 
     try {
-      if (toInsert.length > 0) {
-        const { error } = await supabase.from('period_days').upsert(toInsert)
-        if (error) throw error
-      }
-      if (toDelete.length > 0) {
-        const { error } = await supabase
-          .from('period_days')
-          .delete()
-          .in('date_key', toDelete)
-        if (error) throw error
+      const saved = await savePeriodDays(finalDays)
+      if (!saved) {
+        setSyncState('error')
+        setSyncMessage('Không thể lưu lên cloud. Bản nháp vẫn được giữ; hãy thử xác nhận lại.')
+        return
       }
 
-      setSavedDays(finalDays)
       setDraftDays(finalDays)
       setSyncState('idle')
-      setSyncMessage('')
+      setSyncMessage(
+        isSupabaseReady ? '' : 'Đã lưu trên thiết bị; chưa đồng bộ với Supabase.',
+      )
       setIsEditing(false)
     } catch (error) {
       console.error('Lỗi lưu period_days:', error)
@@ -270,9 +205,9 @@ export default function CycleCalendar() {
 
       
 
-      {syncMessage && (
+      {(syncMessage || syncError) && (
         <p className="cycle-sync-message" role="status">
-          {syncMessage}
+          {syncMessage || syncError}
         </p>
       )}
 

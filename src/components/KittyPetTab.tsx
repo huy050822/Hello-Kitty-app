@@ -1,6 +1,17 @@
-import { useEffect, useRef, useState } from 'react'
-import { Cookie, Heart, Mic, MicOff, Moon, Sparkles, Volume2 } from 'lucide-react'
-import { supabase } from '../lib/supabase'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import {
+  Check,
+  Cookie,
+  Heart,
+  Mic,
+  MicOff,
+  Moon,
+  Pencil,
+  Sparkles,
+  Volume2,
+  X,
+} from 'lucide-react'
+import { useAppData } from '../context/AppDataContext'
 
 type KittyState =
   | 'idle'
@@ -17,8 +28,6 @@ type PetStats = {
   energy: number
 }
 
-const PET_ROW_ID = 'lam-kitty'
-
 // Tốc độ tụt (% mỗi phút) — muốn test nhanh thì tăng tạm các số này lên
 const DECAY_PER_MINUTE: PetStats = {
   hunger: 0.25, // Tụt nhanh nhất (~15%/giờ)
@@ -26,17 +35,15 @@ const DECAY_PER_MINUTE: PetStats = {
   happiness: 0.12, // Tụt chậm (~7%/giờ)
 }
 
-const KITTY_SPRITES: Record<KittyState, string> = {
-  idle: '/assets/idle.png',
-  listening: '/assets/idle.png',
-  recording: '/assets/idle.png',
-  talking: '/kitty/talking.png',
-  happy: '/kitty/happy.png',
-  eating: '/kitty/eating.png',
-  sleeping: '/kitty/sleeping.png',
+const KITTY_SPRITES: Partial<Record<KittyState, string>> = {
+  listening: '/assets/idle.webp',
+  recording: '/assets/idle.webp',
+  happy: '/assets/kitty-fun.webp',
+  eating: '/assets/kitty-eat.webp',
+  sleeping: '/assets/kitty-sleep.webp',
 }
 
-const DEFAULT_SPRITE = '/assets/idle.png'
+const DEFAULT_SPRITE = '/assets/idle.webp'
 
 const SPEECH_THRESHOLD = 0.032
 const SILENCE_MS = 850
@@ -48,7 +55,10 @@ function clampStat(value: number): number {
 }
 
 function applyDecay(base: PetStats, updatedAtIso: string): PetStats {
-  const elapsedMs = Math.max(0, Date.now() - new Date(updatedAtIso).getTime())
+  const updatedAt = new Date(updatedAtIso).getTime()
+  const elapsedMs = Number.isFinite(updatedAt)
+    ? Math.max(0, Date.now() - updatedAt)
+    : 0
   const elapsedMin = elapsedMs / 60_000
 
   const nextHunger = clampStat(base.hunger - elapsedMin * DECAY_PER_MINUTE.hunger)
@@ -72,23 +82,107 @@ function statToneClass(value: number): string {
   return ''
 }
 
+const PET_LINES = [
+  '{name} thích lắm, cảm ơn cậu đã xoa đầu!',
+  'Êm quá đi mất, {name} muốn được vuốt thêm nữa cơ~',
+  'Mỗi lần cậu chạm vào là {name} hết mệt liền luôn.',
+  'Hì hì, nhột quá nhưng mà {name} thích lắm đó!',
+  'Có cậu ở đây, hôm nay của {name} vui hẳn lên luôn.',
+  '{name} dụi đầu vào tay cậu nè, thương cậu ghê!',
+  'Cậu xoa đầu khéo quá, {name} sắp ngủ gật vì êm rồi~',
+  'Tặng cậu một cái ôm thật chặt từ {name} nha!',
+]
+
+const FEED_LINES = [
+  '{name} măm măm... bánh quy dâu ngon quá!',
+  'Ngon xỉu luôn, cảm ơn đầu bếp của {name} nha!',
+  'Chóp chép... vị này đúng gu {name} luôn đó!',
+  'Ăn no rồi, {name} lại có sức chơi với cậu tiếp nè!',
+  'Bánh thơm quá trời, cậu cũng nhớ ăn uống đầy đủ nha.',
+  'Ưm ưm, đồ ăn cậu đưa lúc nào cũng ngon nhất hết!',
+  '{name} ăn sạch bong luôn rồi nè, đỉnh quá đi!',
+]
+
+const SLEEP_LINES = [
+  '{name} chợp mắt nghỉ một chút nhé...',
+  'Khò khò... {name} đi sạc pin đây, chút nữa dậy chơi tiếp nha.',
+  'Đắp chăn ấm quá, {name} mơ thấy cậu luôn đó...',
+  '{name} nằm ngoan một xíu cho khỏe lại nè.',
+  'Zzz... cậu cũng nhớ nghỉ ngơi khi mệt nhé!',
+  'Chút xíu thôi là {name} đầy năng lượng lại ngay~',
+]
+
+const LISTENING_LINES = [
+  '{name} đang lắng nghe... cậu nói gì đi nào!',
+  'Tai {name} dỏng lên rồi nè, cậu kể chuyện đi!',
+  '{name} nghe rõ lắm, nói gì vui vui cho {name} nhại theo nha!',
+  'Hôm nay của cậu thế nào? Kể {name} nghe với!',
+]
+
+const STATUS_LINES = {
+  hungry: [
+    '{name} đói bụng rồi, cho {name} ăn chút bánh nhé!',
+    'Bụng {name} kêu rột rột rồi nè, tiếp tế đồ ăn đi cậu ơi~',
+    'Cho {name} măm một miếng bánh quy đi mà!',
+  ],
+  sleepy: [
+    '{name} hơi buồn ngủ rồi, cho {name} nghỉ ngơi một chút nhé.',
+    'Mắt {name} díu lại rồi nè... cho {name} chợp mắt xíu nha.',
+    '{name} hết pin mất rồi, bấm Nghỉ ngơi giúp {name} nhé!',
+  ],
+  lonely: [
+    '{name} đang nhớ cậu, chạm vào để xoa đầu {name} đi.',
+    'Lâu rồi chưa được vuốt ve, {name} dỗi nhẹ đó nha~',
+    'Xoa đầu {name} một cái cho {name} vui lên đi cậu!',
+  ],
+  normal: [
+    'Chạm vào {name} để vuốt ve hoặc bật mic để nói chuyện nhé.',
+    '{name} đang ngoan ngoãn đợi cậu chơi cùng nè!',
+    'Hôm nay cậu thấy sao? Bật mic kể cho {name} nghe đi!',
+    'Xoa đầu, cho ăn hay nói chuyện — {name} chiều cậu hết!',
+  ],
+} as const
+
+function pickRandomLine(
+  lines: readonly string[],
+  name: string,
+  lastLine?: string | null,
+) {
+  const formatted = lines.map((line) => line.replace(/\{name\}/g, name))
+  const pool =
+    lastLine && formatted.length > 1
+      ? formatted.filter((line) => line !== lastLine)
+      : formatted
+  return pool[Math.floor(Math.random() * pool.length)]
+}
+
 export default function KittyPetTab() {
+  const { pet, updatePetStats, renamePet } = useAppData()
   const [kittyState, setKittyState] = useState<KittyState>('idle')
   const [micEnabled, setMicEnabled] = useState(false)
   const [micError, setMicError] = useState('')
   const [customStatus, setCustomStatus] = useState<string | null>(null)
   const [talkLevel, setTalkLevel] = useState(0)
   const [fxBurst, setFxBurst] = useState<{ id: number; type: 'heart' | 'food' | 'sleep' } | null>(null)
-
-  const [stats, setStats] = useState<PetStats>({
-    happiness: 85,
-    hunger: 80,
-    energy: 90,
-  })
-  const baseStatsRef = useRef<{ values: PetStats; updatedAt: string }>({
-    values: { happiness: 85, hunger: 80, energy: 90 },
-    updatedAt: new Date().toISOString(),
-  })
+  const petName = pet.name
+  const [isEditingName, setIsEditingName] = useState(false)
+  const [draftName, setDraftName] = useState('Kitty')
+  const [nameSaveError, setNameSaveError] = useState('')
+  const petNameRef = useRef(petName)
+  const lastLineRef = useRef<string | null>(null)
+  const [clock, setClock] = useState(() => Date.now())
+  const stats = useMemo(
+    () =>
+      applyDecay(
+        {
+          happiness: pet.happiness,
+          hunger: pet.hunger,
+          energy: pet.energy,
+        },
+        pet.updated_at,
+      ),
+    [pet, clock],
+  )
 
   const audioCtxRef = useRef<AudioContext | null>(null)
   const streamRef = useRef<MediaStream | null>(null)
@@ -105,57 +199,14 @@ export default function KittyPetTab() {
   const recordStartedAtRef = useRef(0)
   const actionTimerRef = useRef<number | null>(null)
 
-  // Tải trạng thái từ Supabase & cập nhật tụt chỉ số mỗi 15 giây
   useEffect(() => {
-    let active = true
+    petNameRef.current = petName
+  }, [petName])
 
-    async function pullPetState() {
-      if (!supabase) return
-      const { data, error } = await supabase
-        .from('pet_state')
-        .select('happiness, hunger, energy, updated_at')
-        .eq('id', PET_ROW_ID)
-        .single()
-
-      if (error || !data || !active) return
-
-      const baseValues: PetStats = {
-        happiness: Number(data.happiness),
-        hunger: Number(data.hunger),
-        energy: Number(data.energy),
-      }
-      baseStatsRef.current = {
-        values: baseValues,
-        updatedAt: data.updated_at as string,
-      }
-      setStats(applyDecay(baseValues, data.updated_at as string))
-    }
-
-    pullPetState()
-
-    const tickId = window.setInterval(() => {
-      const { values, updatedAt } = baseStatsRef.current
-      setStats(applyDecay(values, updatedAt))
-    }, 15_000)
-
-    const client = supabase
-    const channel = client
-      ? client
-          .channel('pet-state-realtime')
-          .on(
-            'postgres_changes',
-            { event: '*', schema: 'public', table: 'pet_state' },
-            () => {
-              pullPetState()
-            },
-          )
-          .subscribe()
-      : null
-
+  useEffect(() => {
+    const tickId = window.setInterval(() => setClock(Date.now()), 15_000)
     return () => {
-      active = false
       window.clearInterval(tickId)
-      if (client && channel) client.removeChannel(channel)
     }
   }, [])
 
@@ -167,29 +218,41 @@ export default function KittyPetTab() {
     }
   }, [])
 
-  async function commitStatUpdate(delta: Partial<PetStats>) {
-    const current = applyDecay(
-      baseStatsRef.current.values,
-      baseStatsRef.current.updatedAt,
-    )
-    const next: PetStats = {
-      happiness: clampStat(current.happiness + (delta.happiness ?? 0)),
-      hunger: clampStat(current.hunger + (delta.hunger ?? 0)),
-      energy: clampStat(current.energy + (delta.energy ?? 0)),
-    }
-    const nowIso = new Date().toISOString()
-
-    baseStatsRef.current = { values: next, updatedAt: nowIso }
-    setStats(next)
-
-    if (!supabase) return
-    await supabase.from('pet_state').upsert({
-      id: PET_ROW_ID,
-      happiness: next.happiness,
-      hunger: next.hunger,
-      energy: next.energy,
-      updated_at: nowIso,
+  function commitStatUpdate(delta: Partial<PetStats>) {
+    updatePetStats((previous) => {
+      const current = applyDecay(
+        {
+          happiness: previous.happiness,
+          hunger: previous.hunger,
+          energy: previous.energy,
+        },
+        previous.updated_at,
+      )
+      return {
+        happiness: clampStat(current.happiness + (delta.happiness ?? 0)),
+        hunger: clampStat(current.hunger + (delta.hunger ?? 0)),
+        energy: clampStat(current.energy + (delta.energy ?? 0)),
+      }
     })
+  }
+
+  function startEditingName() {
+    setDraftName(petName)
+    setNameSaveError('')
+    setIsEditingName(true)
+  }
+
+  async function handleSaveName(e: FormEvent) {
+    e.preventDefault()
+    const cleanName = draftName.trim().slice(0, 20) || 'Kitty'
+    petNameRef.current = cleanName
+    setIsEditingName(false)
+    setNameSaveError('')
+
+    const saved = await renamePet(cleanName)
+    if (!saved) {
+      setNameSaveError('Không thể lưu tên nhân vật.')
+    }
   }
 
   function stopVoiceEngine() {
@@ -246,7 +309,7 @@ export default function KittyPetTab() {
 
       isTalkingRef.current = true
       setKittyState('talking')
-      setCustomStatus('Kitty đang nhại lại lời cậu...')
+      setCustomStatus(`${petNameRef.current} đang nhại lại lời cậu...`)
 
       const freqData = new Uint8Array(playbackAnalyser.frequencyBinCount)
       const animateTalk = () => {
@@ -270,7 +333,7 @@ export default function KittyPetTab() {
         commitStatUpdate({ happiness: 4, energy: -1.5 })
         if (streamRef.current) {
           setKittyState('listening')
-          setCustomStatus('Kitty đang lắng nghe... cậu nói tiếp đi!')
+          setCustomStatus(nextLine(LISTENING_LINES, petNameRef.current))
         } else {
           setKittyState('idle')
           setCustomStatus(null)
@@ -283,7 +346,7 @@ export default function KittyPetTab() {
       setTalkLevel(0)
       if (streamRef.current) {
         setKittyState('listening')
-        setCustomStatus('Kitty đang lắng nghe... thử nói rõ hơn chút nhé.')
+        setCustomStatus(nextLine(LISTENING_LINES, petNameRef.current))
       }
     }
   }
@@ -326,7 +389,7 @@ export default function KittyPetTab() {
     lastSoundAtRef.current = performance.now()
     recorder.start()
     setKittyState('recording')
-    setCustomStatus('Kitty đang nghe cậu nói...')
+    setCustomStatus(`${petNameRef.current} đang nghe cậu nói...`)
   }
 
   function stopRecordingSegment() {
@@ -370,7 +433,7 @@ export default function KittyPetTab() {
 
       setMicEnabled(true)
       setKittyState('listening')
-      setCustomStatus('Kitty đang lắng nghe... cậu nói gì đi nào!')
+      setCustomStatus(nextLine(LISTENING_LINES, petNameRef.current))
 
       const buffer = new Float32Array(analyser.fftSize)
       const monitorLoop = () => {
@@ -425,47 +488,58 @@ export default function KittyPetTab() {
     actionTimerRef.current = window.setTimeout(() => {
       setKittyState(micEnabled ? 'listening' : 'idle')
       setCustomStatus(
-        micEnabled ? 'Kitty đang lắng nghe... cậu nói gì đi nào!' : null,
+        micEnabled ? nextLine(LISTENING_LINES, petNameRef.current) : null,
       )
     }, duration)
   }
 
+  function nextLine(lines: readonly string[], name = petName) {
+    const picked = pickRandomLine(lines, name, lastLineRef.current)
+    lastLineRef.current = picked
+    return picked
+  }
+
   function handlePetKitty() {
     commitStatUpdate({ happiness: 10, energy: -1 })
-    triggerCareAction('happy', 'Kitty thích lắm, cảm ơn cậu đã xoa đầu!', 'heart')
+    triggerCareAction('happy', nextLine(PET_LINES), 'heart')
   }
 
   function handleFeedKitty() {
     commitStatUpdate({ hunger: 18, happiness: 5 })
-    triggerCareAction('eating', 'Măm măm... bánh quy dâu ngon quá!', 'food')
+    triggerCareAction('eating', nextLine(FEED_LINES), 'food')
   }
 
   function handleSleepKitty() {
     commitStatUpdate({ energy: 22, hunger: -2 })
-    triggerCareAction(
-      'sleeping',
-      'Kitty chợp mắt nghỉ một chút nhé...',
-      'sleep',
-      2800,
-    )
+    triggerCareAction('sleeping', nextLine(SLEEP_LINES), 'sleep', 2800)
   }
 
   // Thông điệp tự động dựa trên tình trạng thanh năng lượng
-  const defaultStatus =
+  const statusBucket =
     stats.hunger <= 25
-      ? 'Kitty đói bụng rồi, cho Kitty ăn chút bánh nhé!'
+      ? 'hungry'
       : stats.energy <= 25
-        ? 'Kitty hơi buồn ngủ rồi, cho Kitty nghỉ ngơi một chút nhé.'
+        ? 'sleepy'
         : stats.happiness <= 25
-          ? 'Kitty đang nhớ cậu, chạm vào để xoa đầu Kitty đi.'
-          : 'Chạm vào Kitty để vuốt ve hoặc bật mic để nói chuyện nhé.'
+          ? 'lonely'
+          : 'normal'
+
+  const statusLineIndex = useMemo(
+    () => Math.floor(Math.random() * STATUS_LINES[statusBucket].length),
+    [statusBucket],
+  )
+
+  const defaultStatus = STATUS_LINES[statusBucket][statusLineIndex].replace(
+    /\{name\}/g,
+    petName,
+  )
 
   const displayStatus = customStatus ?? defaultStatus
   const isDroopy =
     kittyState === 'idle' &&
     (stats.hunger <= 25 || stats.energy <= 25 || stats.happiness <= 25)
 
-  const spriteSrc = KITTY_SPRITES[kittyState]
+  const spriteSrc = KITTY_SPRITES[kittyState] ?? DEFAULT_SPRITE
 
   return (
     <div className="kitty-pet-wrap">
@@ -524,7 +598,7 @@ export default function KittyPetTab() {
           type="button"
           className="kitty-character-btn"
           onClick={handlePetKitty}
-          aria-label="Vuốt ve Hello Kitty"
+          aria-label={`Vuốt ve ${petName}`}
         >
           {/* Hiệu ứng hạt bay theo hành động */}
           {fxBurst && (
@@ -581,6 +655,46 @@ export default function KittyPetTab() {
           <span className="kitty-floor-shadow" aria-hidden="true" />
         </button>
 
+        {isEditingName ? (
+          <form className="kitty-name-form" onSubmit={handleSaveName}>
+            <input
+              type="text"
+              className="kitty-name-input"
+              value={draftName}
+              onChange={(e) => setDraftName(e.target.value)}
+              maxLength={20}
+              placeholder="Đặt tên cho bé..."
+              autoFocus
+            />
+            <button
+              type="submit"
+              className="kitty-name-icon-btn is-save"
+              aria-label="Lưu tên"
+            >
+              <Check size={15} />
+            </button>
+            <button
+              type="button"
+              className="kitty-name-icon-btn"
+              onClick={() => setIsEditingName(false)}
+              aria-label="Hủy"
+            >
+              <X size={15} />
+            </button>
+          </form>
+        ) : (
+          <button
+            type="button"
+            className="kitty-name-badge"
+            onClick={startEditingName}
+            title="Bấm để đổi tên"
+          >
+            <span>{petName}</span>
+            <Pencil size={13} />
+          </button>
+        )}
+        {nameSaveError && <p className="kitty-name-error">{nameSaveError}</p>}
+
         {micError && <p className="kitty-mic-error">{micError}</p>}
       </div>
 
@@ -594,7 +708,7 @@ export default function KittyPetTab() {
         <span>
           {micEnabled
             ? 'Tắt chế độ nhại giọng'
-            : 'Bật mic để Kitty nhại giọng'}
+            : `Bật mic để ${petName} nhại giọng`}
         </span>
       </button>
 

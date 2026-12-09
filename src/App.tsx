@@ -2,50 +2,32 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { ArrowRight, ChevronDown, ChevronUp, Phone, X } from 'lucide-react'
 import BottomNav, { type Tab } from './components/BottomNav'
 import CycleCalendar from './components/CycleCalendar'
-import InstallPrompt from './components/InstallPrompt'
 import KittyPetTab from './components/KittyPetTab'
 import LettersTab from './components/LettersTab'
 import MoodBubbleLayer, { type FloatingBubble } from './components/MoodBubbleLayer'
 import SendLetterPage from './components/SendLetterPage'
+import { useAppData } from './context/AppDataContext'
 import { readMood, saveMood } from './lib/storage'
-import { supabase } from './lib/supabase'
 import type { DiaryEntry, Mood } from './types'
 
 const moods: { id: Mood; icon: string; label: string }[] = [
-  { id: 'happy', icon: '/assets/kitty-fun.png', label: 'Vui vẻ' },
-  { id: 'okay', icon: '/assets/kitty-normal.png', label: 'Bình thường' },
-  { id: 'tired', icon: '/assets/kitty-tired.png', label: 'Mệt' },
-  { id: 'cramps', icon: '/assets/kitty-angry.png', label: 'Khó chịu' },
-  { id: 'sad', icon: '/assets/kitty-sad.png', label: 'Buồn' },
+  { id: 'happy', icon: '/assets/kitty-fun.webp', label: 'Vui vẻ' },
+  { id: 'okay', icon: '/assets/kitty-normal.webp', label: 'Bình thường' },
+  { id: 'tired', icon: '/assets/kitty-tired.webp', label: 'Mệt' },
+  { id: 'cramps', icon: '/assets/kitty-angry.webp', label: 'Khó chịu' },
+  { id: 'sad', icon: '/assets/kitty-sad.webp', label: 'Buồn' },
 ]
 
-type DiaryRow = {
-  id: string
-  mood: Mood
-  note: string
-  created_at: string
-}
+const SECONDARY_IMAGES = [
+  '/assets/idle.webp',
+  '/assets/kitty-eat.webp',
+  '/assets/kitty-sleep.webp',
+  '/assets/kitty-wait.webp',
+  '/assets/kitty-warmth.webp',
+  '/assets/kitty-water.webp',
+]
 
-function isDiaryRow(value: unknown): value is DiaryRow {
-  if (typeof value !== 'object' || value === null) return false
-
-  const row = value as Record<string, unknown>
-  return (
-    typeof row.id === 'string' &&
-    moods.some(({ id }) => id === row.mood) &&
-    typeof row.note === 'string' &&
-    typeof row.created_at === 'string'
-  )
-}
-
-function mapDiaryRow(row: DiaryRow): DiaryEntry {
-  return {
-    id: row.id,
-    mood: row.mood,
-    note: row.note,
-    date: row.created_at,
-  }
-}
+let hasPreloadedSecondary = false
 
 const dailyQuotes = [
   'Hôm nay em không cần phải cố gắng thật nhiều đâu. Chỉ cần em bình an, ăn uống đầy đủ và vui vẻ một chút là anh đã thấy ngày hôm nay thật tốt rồi. Thương em, Chloe.',
@@ -90,9 +72,9 @@ export default function App() {
 }
 
 function MainApp() {
+  const { diaryEntries, addDiaryEntry, isSupabaseReady } = useAppData()
   const [tab, setTab] = useState<Tab>('home')
   const [mood, setMood] = useState<Mood | null>(readMood())
-  const [entries, setEntries] = useState<DiaryEntry[]>([])
   const [note, setNote] = useState('')
   const [showDiaryHistory, setShowDiaryHistory] = useState(false)
   const [showAllDiary, setShowAllDiary] = useState(false)
@@ -105,11 +87,39 @@ function MainApp() {
     weekday: 'long', day: 'numeric', month: 'long',
   }).format(new Date()), [])
   const [dailyQuote, setDailyQuote] = useState<string>(getCurrentQuote)
+  const entries = useMemo<DiaryEntry[]>(
+    () =>
+      diaryEntries.map((entry) => ({
+        id: entry.id,
+        date: entry.created_at,
+        mood: entry.mood,
+        note: entry.note,
+      })),
+    [diaryEntries],
+  )
   const sortedEntries = useMemo(
     () => [...entries].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()),
     [entries],
   )
   const recentEntries = useMemo(() => sortedEntries.slice(0, 4), [sortedEntries])
+
+  useEffect(() => {
+    if (hasPreloadedSecondary) return
+
+    const timer = window.setTimeout(() => {
+      if (hasPreloadedSecondary) return
+      hasPreloadedSecondary = true
+
+      SECONDARY_IMAGES.forEach((src) => {
+        const img = new Image()
+        img.decoding = 'async'
+        img.src = src
+        img.decode?.().catch(() => {})
+      })
+    }, 1200)
+
+    return () => window.clearTimeout(timer)
+  }, [])
 
   function spawnMoodBubble(text: string, currentMood: Mood) {
     const id = `bubble-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
@@ -135,77 +145,14 @@ function MainApp() {
     }
   }, [])
 
+  useEffect(() => {
+    if (!isSupabaseReady) {
+      setDiarySyncMessage('Chưa cấu hình Supabase; nhật ký chỉ lưu trên thiết bị.')
+    }
+  }, [isSupabaseReady])
+
   useEffect(() => () => {
     bubbleTimers.current.forEach(timer => window.clearTimeout(timer))
-  }, [])
-
-  useEffect(() => {
-    if (!supabase) {
-      setDiarySyncMessage('Chưa cấu hình Supabase; nhật ký chưa thể đồng bộ.')
-      return
-    }
-
-    const client = supabase
-    let active = true
-
-    async function fetchDiaryEntries() {
-      try {
-        const { data, error } = await client
-          .from('diary_entries')
-          .select('id, mood, note, created_at')
-          .order('created_at', { ascending: false })
-          .limit(200)
-
-        if (error) throw error
-
-        const remoteEntries = (data ?? []).map((row: unknown) => {
-          if (!isDiaryRow(row)) throw new Error('Invalid diary row')
-          return mapDiaryRow(row)
-        })
-
-        if (!active) return
-        setEntries(remoteEntries)
-        setDiarySyncMessage('')
-      } catch (error) {
-        if (active) {
-          console.error('Lỗi tải diary_entries:', error)
-          setDiarySyncMessage('Không thể tải nhật ký từ cloud.')
-        }
-      }
-    }
-
-    const refreshEntries = () => {
-      void fetchDiaryEntries()
-    }
-
-    const handleVisibility = () => {
-      if (document.visibilityState === 'visible') refreshEntries()
-    }
-
-    refreshEntries()
-
-    const channel = client
-      .channel('diary-entries-realtime')
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'diary_entries' },
-        refreshEntries,
-      )
-      .subscribe(status => {
-        if (active && (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT')) {
-          setDiarySyncMessage('Kết nối đồng bộ realtime gặp lỗi. Dữ liệu đã tải vẫn hiển thị.')
-        }
-      })
-
-    window.addEventListener('focus', refreshEntries)
-    document.addEventListener('visibilitychange', handleVisibility)
-
-    return () => {
-      active = false
-      void client.removeChannel(channel)
-      window.removeEventListener('focus', refreshEntries)
-      document.removeEventListener('visibilitychange', handleVisibility)
-    }
   }, [])
 
   function chooseMood(nextMood: Mood) {
@@ -221,32 +168,20 @@ function MainApp() {
     const moodLabel = moods.find(item => item.id === mood)?.label
     spawnMoodBubble(cleanNote || moodLabel || 'Tâm trạng hôm nay', mood)
 
-    if (!supabase) {
-      setDiarySyncMessage('Chưa cấu hình Supabase; nhật ký chưa thể đồng bộ.')
-      return
-    }
-
     setIsSavingDiary(true)
     setDiarySyncMessage('')
     try {
-      const { data, error } = await supabase
-        .from('diary_entries')
-        .insert({ mood, note: cleanNote })
-        .select('id, mood, note, created_at')
-        .single()
-
-      if (error) throw error
-      if (!isDiaryRow(data)) throw new Error('Invalid saved diary row')
-
-      const savedEntry = mapDiaryRow(data)
-      setEntries(previous =>
-        previous.some(item => item.id === savedEntry.id)
-          ? previous
-          : [savedEntry, ...previous],
-      )
+      const saved = await addDiaryEntry(mood, cleanNote)
+      if (!saved) {
+        setDiarySyncMessage('Không thể lưu nhật ký lên cloud. Ghi chú vẫn được giữ để thử lại.')
+        return
+      }
       setNote('')
+      if (!isSupabaseReady) {
+        setDiarySyncMessage('Đã lưu trên thiết bị; chưa đồng bộ với Supabase.')
+      }
     } catch (error) {
-      console.error('Lỗi lưu diary_entries:', error)
+      console.error('Lỗi lưu nhật ký:', error)
       setDiarySyncMessage('Không thể lưu nhật ký lên cloud. Ghi chú vẫn được giữ để thử lại.')
     } finally {
       setIsSavingDiary(false)
@@ -259,7 +194,7 @@ function MainApp() {
         <div>
         </div>
         <div className="avatar">
-        <img src="/assets/kitty-icon.png" alt="Kitty" />
+        <img src="/assets/kitty-icon.webp" alt="Kitty" />
       </div>
       </header>
 
@@ -281,9 +216,10 @@ function MainApp() {
 
             <div className="hero-visual">
               <img
-                src="/assets/kitty-home.png"
+                src="/assets/kitty-home.webp"
                 alt="Kitty y tá"
                 className="hero-kitty"
+                fetchPriority="high"
               />
             </div>
           </div>
@@ -391,24 +327,24 @@ function MainApp() {
           <CycleCalendar />
           <div className="care-list">
             <CareCard
-              icon="/assets/kitty-warmth.png"
+              icon="/assets/kitty-warmth.webp"
               title="Chườm ấm"
-              text="Có thể thử đặt túi chườm ấm lên vùng bụng dưới, tránh nhiệt độ quá nóng."
+              text="Nếu Lam có đau bụng quá, chườm ấm bụng đi nhé Lam, không hết ngay lập tức nhưng cái nóng từ túi chườm sẽ giúp Lam đỡ đau"
             />
             <CareCard
-              icon="/assets/kitty-water.png"
+              icon="/assets/kitty-water.webp"
               title="Uống đủ nước"
-              text="Nhấp từng ngụm nước ấm, chọn đồ uống dịu nhẹ phù hợp với cơ thể."
+              text="Nhớ uống nhiều nước Lam nhé, ngày 2 chai Aquafina 1.5L cho anh"
             />
             <CareCard
-              icon="/assets/kitty-eat.png"
+              icon="/assets/kitty-eat.webp"
               title="Ăn uống"
-              text="Ưu tiên món ấm, mềm, dễ tiêu và hạn chế đồ quá lạnh hoặc quá cay nhé."
+              text="Ăn ngày 3-5 buổi, đừng có ăn cá viên chiên nữa, ăn gì có chất đi Lam ơi, ăn kem đánh á"
             />
             <CareCard
-              icon="/assets/kitty-sleep.png"
+              icon="/assets/kitty-sleep.webp"
               title="Nghỉ ngơi"
-              text="Cho mình thời gian nghỉ và vận động nhẹ nếu cảm thấy thoải mái."
+              text="Ngủ đủ nhé Lam, ngủ đủ anh 8 tiếng anh mua kẹo cho"
             />
           </div>
           <div className="medical-note">
@@ -439,7 +375,6 @@ function MainApp() {
       )}
 
       <BottomNav active={tab} onChange={setTab} />
-      <InstallPrompt />
       <MoodBubbleLayer bubbles={bubbles} />
       {showAllDiary && (
         <div
