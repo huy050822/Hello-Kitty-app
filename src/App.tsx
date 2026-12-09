@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { ArrowRight, ChevronDown, ChevronUp, Phone, X } from 'lucide-react'
 import BottomNav, { type Tab } from './components/BottomNav'
-import CycleCalendar from './components/CycleCalendar'
+import CycleCalendarCard from './components/CycleCalendarCard'
 import KittyPetTab from './components/KittyPetTab'
 import LettersTab from './components/LettersTab'
 import MoodBubbleLayer, { type FloatingBubble } from './components/MoodBubbleLayer'
@@ -74,6 +74,7 @@ export default function App() {
 function MainApp() {
   const { diaryEntries, addDiaryEntry, isSupabaseReady } = useAppData()
   const [tab, setTab] = useState<Tab>('home')
+  const [hasVisitedCare, setHasVisitedCare] = useState(false)
   const [mood, setMood] = useState<Mood | null>(readMood())
   const [note, setNote] = useState('')
   const [showDiaryHistory, setShowDiaryHistory] = useState(false)
@@ -82,6 +83,11 @@ function MainApp() {
   const [diarySyncMessage, setDiarySyncMessage] = useState('')
   const [bubbles, setBubbles] = useState<FloatingBubble[]>([])
   const bubbleTimers = useRef<number[]>([])
+
+  function changeTab(nextTab: Tab) {
+    setTab(nextTab)
+    if (nextTab === 'care') setHasVisitedCare(true)
+  }
 
   const today = useMemo(() => new Intl.DateTimeFormat('vi-VN', {
     weekday: 'long', day: 'numeric', month: 'long',
@@ -106,7 +112,7 @@ function MainApp() {
   useEffect(() => {
     if (hasPreloadedSecondary) return
 
-    const timer = window.setTimeout(() => {
+    const preloadSecondaryImages = () => {
       if (hasPreloadedSecondary) return
       hasPreloadedSecondary = true
 
@@ -114,10 +120,23 @@ function MainApp() {
         const img = new Image()
         img.decoding = 'async'
         img.src = src
-        img.decode?.().catch(() => {})
       })
-    }, 1200)
+    }
 
+    const idleWindow = window as Window & {
+      requestIdleCallback?: (
+        callback: () => void,
+        options?: { timeout: number },
+      ) => number
+      cancelIdleCallback?: (id: number) => void
+    }
+
+    if (idleWindow.requestIdleCallback) {
+      const idleId = idleWindow.requestIdleCallback(preloadSecondaryImages, { timeout: 4000 })
+      return () => idleWindow.cancelIdleCallback?.(idleId)
+    }
+
+    const timer = window.setTimeout(preloadSecondaryImages, 4000)
     return () => window.clearTimeout(timer)
   }, [])
 
@@ -199,7 +218,7 @@ function MainApp() {
       </header>
 
       {tab === 'home' && (
-        <section className="page">
+        <section className="page is-active">
           <div className="hero-card">
             <div className="hero-copy">
               <span className="tiny-pill">{today}</span>
@@ -209,7 +228,7 @@ function MainApp() {
                 thấy thế nào ?
               </h2>
               <p>Kitty luôn ở đây chăm sóc cậu</p>
-              <button className="primary-button" onClick={() => setTab('care')}>
+              <button className="primary-button" onClick={() => changeTab('care')}>
                 Góc chăm sóc <ArrowRight size={15} />
               </button>
             </div>
@@ -256,7 +275,7 @@ function MainApp() {
                 placeholder="Hôm nay có chuyện gì làm em vui hay mệt không..."
               />
               <button type="submit" className="primary-button full" disabled={!mood || isSavingDiary}>
-                {isSavingDiary ? 'SAVING...' : 'SAVE'}
+                {isSavingDiary ? 'ĐANG LƯU...' : 'LƯU'}
               </button>
               {!mood && <small className="saved-hint">Chọn tâm trạng ở trang chủ trước nhé.</small>}
             </form>
@@ -322,9 +341,9 @@ function MainApp() {
         </section>
       )}
 
-      {tab === 'care' && (
-        <section className="page">
-          <CycleCalendar />
+      {(tab === 'care' || hasVisitedCare) && (
+        <section className={`page ${tab === 'care' ? 'is-active' : ''}`} hidden={tab !== 'care'}>
+          <CycleCalendarCard />
           <div className="care-list">
             <CareCard
               icon="/assets/kitty-warmth.webp"
@@ -361,20 +380,18 @@ function MainApp() {
       )}
 
       {tab === 'letters' && (
-        <section className="page">
+        <section className="page is-active">
           <LettersTab />
         </section>
       )}
 
       {tab === 'pet' && (
-        <section className="page">
-          <PageTitle
-          />
+        <section className="page pet-page is-active">
           <KittyPetTab />
         </section>
       )}
 
-      <BottomNav active={tab} onChange={setTab} />
+      <BottomNav active={tab} onChange={changeTab} />
       <MoodBubbleLayer bubbles={bubbles} />
       {showAllDiary && (
         <div
@@ -426,31 +443,6 @@ function MainApp() {
       )}
       <footer className="app-footer">Made with care, just for Lam <span>♡</span></footer>
     </main>
-  )
-}
-
-function PageTitle({
-  eyebrow,
-  title,
-  subtitle,
-  icon,
-}: {
-  eyebrow?: string
-  title?: string
-  subtitle?: string
-  icon?: string
-}) {
-  return (
-    <div className="page-title">
-      {eyebrow && <p className="eyebrow">{eyebrow}</p>}
-      {title && (
-        <h2>
-          {title}
-          {icon && <img className="page-title-icon" src={icon} alt="" />}
-        </h2>
-      )}
-      {subtitle && <p>{subtitle}</p>}
-    </div>
   )
 }
 
