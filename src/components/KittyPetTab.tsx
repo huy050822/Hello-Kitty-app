@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react'
 import { useAppData } from '../context/AppDataContext'
+import { getPetNotification } from '../utils/petNotifications'
 
 type KittyState =
   | 'idle'
@@ -116,30 +117,6 @@ const LISTENING_LINES = [
   'Hôm nay của cậu thế nào? Kể {name} nghe với!',
 ]
 
-const STATUS_LINES = {
-  hungry: [
-    '{name} đói bụng rồi, cho {name} ăn chút bánh nhé!',
-    'Bụng {name} kêu rột rột rồi nè, tiếp tế đồ ăn đi cậu ơi~',
-    'Cho {name} măm một miếng bánh quy đi mà!',
-  ],
-  sleepy: [
-    '{name} hơi buồn ngủ rồi, cho {name} nghỉ ngơi một chút nhé.',
-    'Mắt {name} díu lại rồi nè... cho {name} chợp mắt xíu nha.',
-    '{name} hết pin mất rồi, bấm Nghỉ ngơi giúp {name} nhé!',
-  ],
-  lonely: [
-    '{name} đang nhớ cậu, chạm vào để xoa đầu {name} đi.',
-    'Lâu rồi chưa được vuốt ve, {name} dỗi nhẹ đó nha~',
-    'Xoa đầu {name} một cái cho {name} vui lên đi cậu!',
-  ],
-  normal: [
-    'Chạm vào {name} để vuốt ve hoặc bật mic để nói chuyện nhé.',
-    '{name} đang ngoan ngoãn đợi cậu chơi cùng nè!',
-    'Hôm nay cậu thấy sao? Bật mic kể cho {name} nghe đi!',
-    'Xoa đầu, cho ăn hay nói chuyện — {name} chiều cậu hết!',
-  ],
-} as const
-
 function pickRandomLine(
   lines: readonly string[],
   name: string,
@@ -179,6 +156,15 @@ export default function KittyPetTab() {
         pet.updated_at,
       ),
     [pet, clock],
+  )
+  const petAlert = useMemo(
+    () => getPetNotification({ name: petName, ...stats }),
+    [
+      petName,
+      Math.floor(stats.hunger / 10),
+      Math.floor(stats.happiness / 10),
+      Math.floor(stats.energy / 10),
+    ],
   )
 
   const audioCtxRef = useRef<AudioContext | null>(null)
@@ -511,32 +497,15 @@ export default function KittyPetTab() {
     triggerCareAction('sleeping', nextLine(SLEEP_LINES), 'sleep', 2800)
   }
 
-  // Thông điệp tự động dựa trên tình trạng thanh năng lượng
-  const statusBucket =
-    stats.hunger <= 25
-      ? 'hungry'
-      : stats.energy <= 25
-        ? 'sleepy'
-        : stats.happiness <= 25
-          ? 'lonely'
-          : 'normal'
-
-  const statusLineIndex = useMemo(
-    () => Math.floor(Math.random() * STATUS_LINES[statusBucket].length),
-    [statusBucket],
-  )
-
-  const defaultStatus = STATUS_LINES[statusBucket][statusLineIndex].replace(
-    /\{name\}/g,
-    petName,
-  )
-
-  const displayStatus = customStatus ?? defaultStatus
+  const displayStatus = customStatus ?? petAlert.message
   const isDroopy =
     kittyState === 'idle' &&
     (stats.hunger <= 25 || stats.energy <= 25 || stats.happiness <= 25)
 
-  const spriteSrc = KITTY_SPRITES[kittyState] ?? DEFAULT_SPRITE
+  const spriteSrc =
+    kittyState === 'idle'
+      ? petAlert.suggestedImage
+      : KITTY_SPRITES[kittyState] ?? DEFAULT_SPRITE
 
   return (
     <div className="kitty-pet-wrap">
@@ -586,7 +555,13 @@ export default function KittyPetTab() {
       <div
         className={`kitty-stage state-${kittyState} ${isDroopy ? 'is-droopy' : ''}`}
       >
-        <div className="kitty-speech-pill">
+        <div
+          className="kitty-speech-pill"
+          style={{
+            borderColor:
+              petAlert.level === 'critical' ? '#f43f5e' : undefined,
+          }}
+        >
           {kittyState === 'talking' && <Volume2 size={14} />}
           <span>{displayStatus}</span>
         </div>

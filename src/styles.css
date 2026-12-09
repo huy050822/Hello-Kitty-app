@@ -920,6 +920,7 @@ textarea::placeholder {
 }
 
 .nav-item {
+  position: relative;
   border: 0;
   border-radius: 14px;
   background: transparent;
@@ -942,6 +943,18 @@ textarea::placeholder {
     background-color 0.18s ease,
     box-shadow 0.18s ease,
     color 0.18s ease;
+}
+
+.nav-item-badge {
+  position: absolute;
+  top: 7px;
+  left: calc(50% + 6px);
+  width: 8px;
+  height: 8px;
+  box-sizing: border-box;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #f43f5e;
 }
 
 .nav-item.active {

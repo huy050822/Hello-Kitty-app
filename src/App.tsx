@@ -8,6 +8,13 @@ import MoodBubbleLayer, { type FloatingBubble } from './components/MoodBubbleLay
 import SendLetterPage from './components/SendLetterPage'
 import { useAppData } from './context/AppDataContext'
 import { readMood, saveMood } from './lib/storage'
+import {
+  ensurePushSubscribed,
+  isPushSupported,
+  isStandaloneIOS,
+  syncPushIfGranted,
+} from './utils/pushNotifications'
+import { preloadImagesOnce } from './utils/preloadImages'
 import type { DiaryEntry, Mood } from './types'
 
 const moods: { id: Mood; icon: string; label: string }[] = [
@@ -18,16 +25,20 @@ const moods: { id: Mood; icon: string; label: string }[] = [
   { id: 'sad', icon: '/assets/kitty-sad.webp', label: 'Buồn' },
 ]
 
-const SECONDARY_IMAGES = [
+const KITTY_IMAGES = [
   '/assets/idle.webp',
+  '/assets/kitty-home.webp',
+  '/assets/kitty-fun.webp',
+  '/assets/kitty-normal.webp',
+  '/assets/kitty-tired.webp',
+  '/assets/kitty-angry.webp',
+  '/assets/kitty-sad.webp',
   '/assets/kitty-eat.webp',
   '/assets/kitty-sleep.webp',
   '/assets/kitty-wait.webp',
   '/assets/kitty-warmth.webp',
   '/assets/kitty-water.webp',
 ]
-
-let hasPreloadedSecondary = false
 
 const dailyQuotes = [
   'Hôm nay em không cần phải cố gắng thật nhiều đâu. Chỉ cần em bình an, ăn uống đầy đủ và vui vẻ một chút là anh đã thấy ngày hôm nay thật tốt rồi. Thương em, Chloe.',
@@ -84,6 +95,28 @@ function MainApp() {
   const [bubbles, setBubbles] = useState<FloatingBubble[]>([])
   const bubbleTimers = useRef<number[]>([])
 
+  useEffect(() => {
+    if (!isStandaloneIOS() || !isPushSupported()) return
+
+    if (Notification.permission === 'granted') {
+      void syncPushIfGranted()
+      return
+    }
+
+    if (Notification.permission === 'default') {
+      const handleFirstTap = () => {
+        void ensurePushSubscribed()
+      }
+      window.addEventListener('click', handleFirstTap, {
+        once: true,
+        capture: true,
+      })
+      return () => {
+        window.removeEventListener('click', handleFirstTap, { capture: true })
+      }
+    }
+  }, [])
+
   function changeTab(nextTab: Tab) {
     setTab(nextTab)
     if (nextTab === 'care') setHasVisitedCare(true)
@@ -110,33 +143,9 @@ function MainApp() {
   const recentEntries = useMemo(() => sortedEntries.slice(0, 4), [sortedEntries])
 
   useEffect(() => {
-    if (hasPreloadedSecondary) return
-
-    const preloadSecondaryImages = () => {
-      if (hasPreloadedSecondary) return
-      hasPreloadedSecondary = true
-
-      SECONDARY_IMAGES.forEach((src) => {
-        const img = new Image()
-        img.decoding = 'async'
-        img.src = src
-      })
-    }
-
-    const idleWindow = window as Window & {
-      requestIdleCallback?: (
-        callback: () => void,
-        options?: { timeout: number },
-      ) => number
-      cancelIdleCallback?: (id: number) => void
-    }
-
-    if (idleWindow.requestIdleCallback) {
-      const idleId = idleWindow.requestIdleCallback(preloadSecondaryImages, { timeout: 4000 })
-      return () => idleWindow.cancelIdleCallback?.(idleId)
-    }
-
-    const timer = window.setTimeout(preloadSecondaryImages, 4000)
+    const timer = window.setTimeout(() => {
+      preloadImagesOnce(KITTY_IMAGES)
+    }, 300)
     return () => window.clearTimeout(timer)
   }, [])
 

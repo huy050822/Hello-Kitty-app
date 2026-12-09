@@ -1,4 +1,5 @@
-const CACHE_NAME = 'hellokitty-assets-v3'
+const CACHE_NAME = 'hellokitty-assets-v4'
+const IMAGE_CACHE = 'kitty-images-v1'
 const ASSET_IMAGES = [
   '/assets/idle.webp',
   '/assets/kitty-angry.webp',
@@ -32,7 +33,7 @@ self.addEventListener('activate', (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((key) => key !== CACHE_NAME)
+            .filter((key) => key !== CACHE_NAME && key !== IMAGE_CACHE)
             .map((key) => caches.delete(key)),
         ),
       )
@@ -52,25 +53,75 @@ self.addEventListener('fetch', (event) => {
 
   if (
     url.origin === self.location.origin &&
-    url.pathname.startsWith('/assets/')
+    /\.(webp|png|jpe?g|svg)$/i.test(url.pathname)
   ) {
     event.respondWith(
       (async () => {
-        const cache = await caches.open(CACHE_NAME)
-        const cached = await cache.match(request)
-        if (cached) return cached
+        const cache = await caches.open(IMAGE_CACHE)
+        const cachedImage = await cache.match(request)
+        if (cachedImage) return cachedImage
+
+        const cachedAsset = await caches.match(request)
+        if (cachedAsset) {
+          try {
+            await cache.put(request, cachedAsset.clone())
+          } catch (error) {
+            console.error('Không lưu được ảnh vào cache:', error)
+          }
+          return cachedAsset
+        }
 
         const response = await fetch(request)
-        if (response.ok && !response.redirected) {
+        if (response.ok) {
           try {
             await cache.put(request, response.clone())
           } catch (error) {
-            console.error('Không lưu được asset vào cache:', error)
+            console.error('Không lưu được ảnh vào cache:', error)
           }
         }
         return response
       })(),
     )
-    return
   }
+})
+
+self.addEventListener('push', (event) => {
+  let payload = {
+    title: 'Bạn có một bức thư mới',
+    body: 'Mở app Hello Kitty để đọc thư nhé!',
+    url: '/',
+  }
+
+  if (event.data) {
+    try {
+      payload = { ...payload, ...event.data.json() }
+    } catch {
+      payload.body = event.data.text()
+    }
+  }
+
+  event.waitUntil(
+    self.registration.showNotification(payload.title, {
+      body: payload.body,
+      icon: '/assets/kitty-icon.png',
+      badge: '/assets/kitty-icon.png',
+      data: { url: payload.url || '/' },
+    }),
+  )
+})
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  const targetUrl = event.notification.data?.url || '/'
+
+  event.waitUntil(
+    clients
+      .matchAll({ type: 'window', includeUncontrolled: true })
+      .then((windowClients) => {
+        for (const client of windowClients) {
+          if ('focus' in client) return client.focus()
+        }
+        return clients.openWindow(targetUrl)
+      }),
+  )
 })
