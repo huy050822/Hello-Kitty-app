@@ -1,5 +1,4 @@
-const CACHE_NAME = 'hellokitty-assets-v2'
-const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest']
+const CACHE_NAME = 'hellokitty-assets-v3'
 const ASSET_IMAGES = [
   '/assets/idle.webp',
   '/assets/kitty-angry.webp',
@@ -21,7 +20,7 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(CACHE_NAME)
-      .then((cache) => cache.addAll([...APP_SHELL, ...ASSET_IMAGES]))
+      .then((cache) => cache.addAll(ASSET_IMAGES))
       .then(() => self.skipWaiting()),
   )
 })
@@ -42,6 +41,8 @@ self.addEventListener('activate', (event) => {
 })
 
 self.addEventListener('fetch', (event) => {
+  if (event.request.mode === 'navigate') return
+
   const { request } = event
   if (request.method !== 'GET') return
 
@@ -60,7 +61,7 @@ self.addEventListener('fetch', (event) => {
         if (cached) return cached
 
         const response = await fetch(request)
-        if (response.ok) {
+        if (response.ok && !response.redirected) {
           try {
             await cache.put(request, response.clone())
           } catch (error) {
@@ -71,32 +72,5 @@ self.addEventListener('fetch', (event) => {
       })(),
     )
     return
-  }
-
-  if (request.mode === 'navigate') {
-    event.respondWith(
-      (async () => {
-        try {
-          const response = await fetch(request)
-          if (response.ok) {
-            try {
-              const cache = await caches.open(CACHE_NAME)
-              await cache.put('/index.html', response.clone())
-            } catch (error) {
-              console.error('Không cập nhật được HTML trong cache:', error)
-            }
-          }
-          return response
-        } catch {
-          return (
-            (await caches.match('/index.html')) ??
-            new Response('Ứng dụng chưa có bản ngoại tuyến.', {
-              status: 503,
-              statusText: 'Offline',
-            })
-          )
-        }
-      })(),
-    )
   }
 })
