@@ -303,8 +303,8 @@ const DAILY_FORTUNE_UPDATED_EVENT = 'daily-fortune-updated'
 const LOCAL_EGG_SELECTION_KEY = 'hello-kitty-daily-egg-selection'
 const EGG_NUMBERS = [2, 3, 4, 5, 6, 7, 8] as const
 const VN_TIME_OFFSET_MS = 7 * 60 * 60 * 1000
-const DAILY_RESET_HOUR = 7
-const DAILY_RESET_MINUTE = 30
+const DAILY_RESET_HOUR = 0
+const DAILY_RESET_MINUTE = 0
 
 type EggNumber = (typeof EGG_NUMBERS)[number]
 
@@ -761,9 +761,9 @@ export function DailyEggModal() {
           >
             {!dailyWindowActive ? (
               <>
-                <h2 id="daily-egg-title">Trứng mở từ 7:30 sáng</h2>
+                <h2 id="daily-egg-title">Trứng mở từ 0 giờ</h2>
                 <p className="daily-egg-hint">
-                  Quay lại sau 7:30 để nhận lời chúc và lắc trứng nhé.
+                  Quay lại sau 0 giờ để nhận lời chúc và lắc trứng nhé.
                 </p>
               </>
             ) : todayFortune ? (

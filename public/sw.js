@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hellokitty-assets-v4'
+const CACHE_NAME = 'hellokitty-assets-v5'
 const IMAGE_CACHE = 'kitty-images-v1'
 const ASSET_IMAGES = [
   '/assets/idle.webp',
