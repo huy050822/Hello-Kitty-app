@@ -82,7 +82,7 @@ function pickRandom(list: string[], name: string): string {
 export function getPetNotification(
   pet: PetStateInput,
 ): PetNotificationResult {
-  const name = pet.name?.trim() || 'Bbi Chloe'
+  const name = pet.name?.trim() || 'Kitty'
   const { hunger, happiness, energy } = pet
 
   if (hunger < 30 && happiness < 30 && energy < 30) {
@@ -93,7 +93,7 @@ export function getPetNotification(
       stat: 'all',
       message: pickRandom(MESSAGES[level].all, name),
       actionLabel: 'Chăm sóc bé',
-      suggestedImage: '/assets/kitty-sad.webp',
+      suggestedImage: '/assets/idle.webp',
       showTabBadge: true,
     }
   }
@@ -125,24 +125,24 @@ export function getPetNotification(
       Record<'hunger' | 'happiness' | 'energy', string>
     > = {
       critical: {
-        hunger: '/assets/kitty-angry.webp',
-        happiness: '/assets/kitty-angry.webp',
-        energy: '/assets/kitty-tired.webp',
+        hunger: '/assets/idle.webp',
+        happiness: '/assets/idle.webp',
+        energy: '/assets/idle.webp',
       },
       warning: {
-        hunger: '/assets/kitty-sad.webp',
-        happiness: '/assets/kitty-sad.webp',
-        energy: '/assets/kitty-tired.webp',
+        hunger: '/assets/idle.webp',
+        happiness: '/assets/idle.webp',
+        energy: '/assets/idle.webp',
       },
       gentle: {
-        hunger: '/assets/kitty-normal.webp',
-        happiness: '/assets/kitty-normal.webp',
-        energy: '/assets/kitty-tired.webp',
+        hunger: '/assets/idle.webp',
+        happiness: '/assets/idle.webp',
+        energy: '/assets/idle.webp',
       },
       happy: {
-        hunger: '/assets/kitty-home.webp',
-        happiness: '/assets/kitty-home.webp',
-        energy: '/assets/kitty-home.webp',
+        hunger: '/assets/idle.webp',
+        happiness: '/assets/idle.webp',
+        energy: '/assets/idle.webp',
       },
     }
 
@@ -156,13 +156,12 @@ export function getPetNotification(
     }
   }
 
-  const isSuperHappy = hunger > 85 && happiness > 85 && energy > 85
   return {
     level: 'happy',
     stat: 'none',
     message: pickRandom(HAPPY_MESSAGES, name),
     actionLabel: null,
-    suggestedImage: isSuperHappy ? '/assets/kitty-fun.webp' : '/assets/kitty-home.webp',
+    suggestedImage: '/assets/idle.webp',
     showTabBadge: false,
   }
 }
