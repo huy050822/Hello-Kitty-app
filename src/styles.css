@@ -957,6 +957,271 @@ textarea::placeholder {
   background: #f43f5e;
 }
 
+.daily-egg-launcher {
+  position: fixed;
+  z-index: 40;
+  right: max(16px, calc((100vw - 520px) / 2 + 16px));
+  bottom: calc(78px + env(safe-area-inset-bottom));
+  display: grid;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border: 2px solid #f3bdd0;
+  border-radius: 50%;
+  background: #fff0f6;
+  box-shadow: 0 5px 16px #8e506022;
+  color: #b94d77;
+  font-size: 12px;
+  font-weight: 800;
+  transition: transform 0.18s ease;
+}
+
+.daily-egg-launcher:active {
+  transform: scale(0.94);
+}
+
+.daily-egg-launcher-image {
+  display: block;
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+}
+
+.daily-egg-launcher.is-unopened {
+  animation: dailyEggFloat 2.2s ease-in-out infinite;
+}
+
+.daily-egg-dot {
+  position: absolute;
+  top: -1px;
+  right: -1px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #f43f5e;
+}
+
+.daily-egg-backdrop {
+  position: fixed;
+  z-index: 60;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: #20141d80;
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}
+
+.daily-egg-modal {
+  position: relative;
+  width: min(100%, 390px);
+  max-height: min(90vh, 760px);
+  overflow-y: auto;
+  padding: 28px 22px 22px;
+  border: 1.5px solid #f5cbd9;
+  border-radius: 28px;
+  background: linear-gradient(180deg, #fff5f9 0%, #fff 54%, #fff0f5 100%);
+  box-shadow: 0 22px 70px #1f101c40;
+  color: #6d4758;
+  text-align: center;
+}
+
+.daily-egg-eyebrow {
+  margin: 0;
+  color: #d9789d;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.daily-egg-modal h2 {
+  margin: 7px 22px 0;
+  color: #b94d77;
+  font-size: 18px;
+  line-height: 1.35;
+}
+
+.daily-egg-modal .daily-egg-fortune-title {
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.daily-egg-shell {
+  display: grid;
+  width: 180px;
+  height: 180px;
+  margin: 16px auto 12px;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: none;
+  animation: dailyEggFloat 2.2s ease-in-out infinite;
+  touch-action: manipulation;
+}
+
+.daily-egg-shell.is-wobbling .daily-egg-shell-motion {
+  animation: dailyEggWobble 0.48s ease-in-out;
+}
+
+.daily-egg-shell-motion {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.daily-egg-shell-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.daily-egg-cracks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.daily-egg-crack-highlight,
+.daily-egg-crack-line {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: dailyEggCrackDraw 0.28s ease-out forwards;
+}
+
+.daily-egg-crack-highlight {
+  stroke: #fff;
+  stroke-width: 4;
+  opacity: 0.9;
+}
+
+.daily-egg-crack-line {
+  stroke: #9b596d;
+  stroke-width: 1.7;
+  filter: drop-shadow(0 1px 1px #ffffffb3);
+}
+
+.daily-egg-count {
+  margin: -4px 0 10px;
+  color: #be5278;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.daily-egg-progress {
+  display: flex;
+  width: 142px;
+  margin: 0 auto 18px;
+  gap: 7px;
+}
+
+.daily-egg-progress span {
+  height: 7px;
+  flex: 1;
+  border-radius: 99px;
+  background: #f5d6e1;
+}
+
+.daily-egg-progress span.is-complete {
+  background: #e85b8b;
+}
+
+.daily-egg-primary {
+  width: 100%;
+  min-height: 46px;
+  padding: 11px 16px;
+  border: 0;
+  border-radius: 15px;
+  background: linear-gradient(90deg, #e782a8, #e85b8b);
+  box-shadow: 0 5px 14px #d9789d35;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.daily-egg-primary:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.daily-egg-hint,
+.daily-egg-status {
+  margin: 10px 0 0;
+  color: #9d7484;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.daily-egg-fortune {
+  margin: 18px 0 0;
+  padding: 16px;
+  border: 1px solid #f5dbe5;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 4px 14px #d9789d12;
+  color: #6d4758;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+.daily-egg-lucky {
+  margin: 12px 0 0;
+  padding: 10px;
+  border-radius: 13px;
+  background: #fce7ef;
+  color: #b94d77;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.daily-egg-modal .daily-egg-primary:last-child {
+  margin-top: 16px;
+}
+
+@keyframes dailyEggFloat {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  50% { transform: translateY(-5px) rotate(2deg); }
+}
+
+@keyframes dailyEggWobble {
+  0%, 100% { transform: rotate(0) scale(1); }
+  20% { transform: rotate(-14deg) scale(1.06); }
+  40% { transform: rotate(14deg) scale(1.06); }
+  60% { transform: rotate(-10deg) scale(1.03); }
+  80% { transform: rotate(10deg) scale(1.03); }
+}
+
+@keyframes dailyEggCrackDraw {
+  to { stroke-dashoffset: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .daily-egg-launcher.is-unopened,
+  .daily-egg-shell,
+  .daily-egg-shell.is-wobbling .daily-egg-shell-motion,
+  .daily-egg-crack-highlight,
+  .daily-egg-crack-line {
+    animation: none;
+  }
+}
+
 .nav-item.active {
   color: #d9789d;
   background: #fff0f5;

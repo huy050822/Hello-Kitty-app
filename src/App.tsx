@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { ArrowRight, ChevronDown, ChevronUp, Phone, X } from 'lucide-react'
 import BottomNav, { type Tab } from './components/BottomNav'
 import CycleCalendarCard from './components/CycleCalendarCard'
+import { DailyEggModal } from './components/DailyEggModal'
 import KittyPetTab from './components/KittyPetTab'
 import LettersTab from './components/LettersTab'
 import MoodBubbleLayer, { type FloatingBubble } from './components/MoodBubbleLayer'
@@ -40,38 +41,28 @@ const KITTY_IMAGES = [
   '/assets/kitty-water.webp',
 ]
 
-const dailyQuotes = [
-  'Hôm nay em không cần phải cố gắng thật nhiều đâu. Chỉ cần em bình an, ăn uống đầy đủ và vui vẻ một chút là anh đã thấy ngày hôm nay thật tốt rồi. Thương em, Chloe.',
+const DAILY_FORTUNE_STORAGE_KEY = 'hello-kitty-daily-fortune'
+const DAILY_FORTUNE_UPDATED_EVENT = 'daily-fortune-updated'
 
-  'Dù hôm nay có chậm hơn mọi ngày một chút cũng chẳng sao cả. Em cứ từ từ thôi nhé, không cần phải vội vàng với thế giới đâu. Caleb vẫn luôn tự hào về Chloe mà.',
+function getSavedDailyFortuneText(): string {
+  try {
+    const stored = window.localStorage.getItem(DAILY_FORTUNE_STORAGE_KEY)
+    if (!stored) return ''
 
-  'Bbi nhớ uống nước, ăn uống đầy đủ và nghỉ ngơi khi thấy mệt nhé. Đừng mải lo cho mọi thứ mà quên mất phải thương bản thân mình. Có người luôn muốn em được khỏe mạnh và vui vẻ đấy.',
+    const parsed: unknown = JSON.parse(stored)
+    if (
+      typeof parsed === 'object' &&
+      parsed !== null &&
+      'fortune_text' in parsed &&
+      typeof parsed.fortune_text === 'string'
+    ) {
+      return parsed.fortune_text
+    }
+  } catch (error) {
+    console.error('Không thể đọc lời chúc đã mở:', error)
+  }
 
-  'Ước gì hôm nay có thể gói hết những điều dễ thương trên thế giới gửi đến em. Mong Lam có một ngày thật nhẹ nhàng, ít muộn phiền, nhiều niềm vui và luôn được mọi người yêu thương.',
-
-  'Em đừng khắt khe với bản thân quá nhé. Trong mắt anh, em không cần phải hoàn hảo, cũng chẳng cần lúc nào cũng mạnh mẽ. Em cứ là Chloe đáng yêu của Caleb thôi, thế là đủ rồi.',
-
-  'Nếu hôm nay em thấy mệt thì mình nghỉ một chút nha Bbi. Không cần phải gồng mình lên đâu. Những chuyện chưa giải quyết được thì để ngày mai, còn hôm nay em hãy dành thời gian chăm sóc cô gái nhỏ của anh nhé.',
-
-  'Lam à, em không cần phải trở thành một ai khác để được yêu thương đâu. Anh mong em luôn cảm thấy thoải mái khi là chính mình, được cười thật nhiều và sống những ngày thật bình yên.',
-
-  'Mong những điều không vui sẽ nhẹ nhàng rời khỏi ngày hôm nay của em. Nếu có chuyện gì khiến Chloe buồn, hãy nhớ rằng em vẫn xứng đáng nhận được thật nhiều yêu thương và những điều tử tế nhé.',
-
-  'Hôm nay em đã vất vả rồi. Tối nay nhớ tắm nước ấm, mặc đồ thật thoải mái, đắp chăn và ngủ thật ngon nhé. Chúc Bbi của anh có một giấc ngủ đầy những giấc mơ dễ thương.',
-
-  'Một ngày mới lại đến rồi, chúc Lam của anh có thật nhiều niềm vui nho nhỏ. Mong em gặp được những điều bất ngờ đáng yêu, ăn được món mình thích và lúc nào cũng có lý do để mỉm cười.',
-
-  'Nếu có lúc em cảm thấy mọi thứ hơi khó khăn, hãy cho mình một chút thời gian nhé. Không cần phải giải quyết tất cả mọi chuyện trong một ngày đâu. Anh chỉ mong Chloe luôn bình an và dịu dàng với chính mình.',
-
-  'Cảm ơn em vì đã xuất hiện và mang đến thật nhiều điều đáng yêu. Caleb mong Chloe sẽ luôn biết rằng mình rất đặc biệt, xứng đáng được nâng niu và có thật nhiều ngày hạnh phúc ở phía trước. Anh thương Bbi nhiều lắm.'
-];
-
-function getCurrentQuote(): string {
-  const now = new Date()
-  const twoHourSlot = Math.floor(
-    Date.UTC(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours()) / 7_200_000,
-  )
-  return dailyQuotes[twoHourSlot % dailyQuotes.length]
+  return ''
 }
 
 export default function App() {
@@ -125,7 +116,7 @@ function MainApp() {
   const today = useMemo(() => new Intl.DateTimeFormat('vi-VN', {
     weekday: 'long', day: 'numeric', month: 'long',
   }).format(new Date()), [])
-  const [dailyQuote, setDailyQuote] = useState<string>(getCurrentQuote)
+  const [dailyQuote, setDailyQuote] = useState(getSavedDailyFortuneText)
   const entries = useMemo<DiaryEntry[]>(
     () =>
       diaryEntries.map((entry) => ({
@@ -163,14 +154,9 @@ function MainApp() {
   }
 
   useEffect(() => {
-    const syncQuote = () => setDailyQuote(getCurrentQuote())
-    const timer = window.setInterval(syncQuote, 60_000)
-    document.addEventListener('visibilitychange', syncQuote)
-
-    return () => {
-      window.clearInterval(timer)
-      document.removeEventListener('visibilitychange', syncQuote)
-    }
+    const syncQuote = () => setDailyQuote(getSavedDailyFortuneText())
+    window.addEventListener(DAILY_FORTUNE_UPDATED_EVENT, syncQuote)
+    return () => window.removeEventListener(DAILY_FORTUNE_UPDATED_EVENT, syncQuote)
   }, [])
 
   useEffect(() => {
@@ -342,11 +328,13 @@ function MainApp() {
             </div>
           </section>
 
-          <section className="quote-card">
-            <span className="quote-mark">“</span>
-            <p>{dailyQuote}</p>
-            <small>— Một lời nhắn dành riêng cho Trúc Lam</small>
-          </section>
+          {dailyQuote && (
+            <section className="quote-card">
+              <span className="quote-mark">“</span>
+              <p>{dailyQuote}</p>
+              <small>— Lời chúc từ trứng may mắn</small>
+            </section>
+          )}
         </section>
       )}
 
@@ -401,6 +389,7 @@ function MainApp() {
       )}
 
       <BottomNav active={tab} onChange={changeTab} />
+      <DailyEggModal />
       <MoodBubbleLayer bubbles={bubbles} />
       {showAllDiary && (
         <div
