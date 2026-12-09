@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { useAppData } from '../context/AppDataContext'
 
 interface DailyFortune {
   id?: string
@@ -450,7 +449,6 @@ function notifyDailyFortuneUpdated(): void {
 }
 
 export function DailyEggModal() {
-  const { pet } = useAppData()
   const [eggImage, setEggImage] = useState(() =>
     hasDailyWindowStarted() ? getDailyEggImage() : '/assets/kitty-egg.webp',
   )
