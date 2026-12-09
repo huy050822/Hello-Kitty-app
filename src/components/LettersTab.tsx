@@ -264,9 +264,7 @@ export default function LettersTab() {
               />
             </div>
             <p className="empty-letter-title">Hôm nay chưa có lá thư mới nào</p>
-            <p className="empty-letter-sub">
-              Ngắm tạm tấm ảnh này trong lúc đợi thư mới nhé ♡
-            </p>
+      
           </div>
         )}
       </section>
