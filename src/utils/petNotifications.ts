@@ -105,7 +105,8 @@ export function getPetNotification(
     { key: 'hunger', val: hunger },
     { key: 'happiness', val: happiness },
     { key: 'energy', val: energy },
-  ].sort((a, b) => a.val - b.val)
+  ]
+  stats.sort((a, b) => a.val - b.val)
 
   const lowest = stats[0]
 
