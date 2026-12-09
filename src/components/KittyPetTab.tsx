@@ -37,10 +37,7 @@ const DECAY_PER_MINUTE: PetStats = {
 
 const KITTY_SPRITES: Partial<Record<KittyState, string>> = {
   listening: '/assets/idle.webp',
-  recording: '/assets/idle.webp',
-  happy: '/assets/kitty-fun.webp',
-  eating: '/assets/kitty-eat.webp',
-  sleeping: '/assets/kitty-sleep.webp',
+  recording: '/assets/idle.webp'
 }
 
 const DEFAULT_SPRITE = '/assets/idle.webp'
