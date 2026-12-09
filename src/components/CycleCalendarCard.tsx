@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { FC } from 'react';
+import { createPortal } from 'react-dom';
 import { supabase } from '../lib/supabase'; // <-- Chỉnh đúng đường dẫn file supabase của bạn
 import {
   addDays,
@@ -729,7 +730,8 @@ export const CycleCalendarCard: FC = () => {
 
       
       {/* Popup cập nhật triệu chứng (không icon, chỉ mở cho ngày hành kinh) */}
-      {selectedDate && (
+      {selectedDate &&
+        createPortal(
         <div
           style={{
             position: 'fixed',
@@ -746,11 +748,14 @@ export const CycleCalendarCard: FC = () => {
               width: '100%',
               maxWidth: '420px',
               maxHeight: '85vh',
-              overflowY: 'auto',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '14px',
+              overflow: 'hidden',
               backgroundColor: '#ffffff',
               borderTopLeftRadius: '24px',
               borderTopRightRadius: '24px',
-              padding: '20px',
+              padding: '20px 20px calc(20px + env(safe-area-inset-bottom))',
               boxShadow: '0 -8px 30px rgba(0,0,0,0.15)',
             }}
           >
@@ -759,7 +764,7 @@ export const CycleCalendarCard: FC = () => {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                marginBottom: '14px',
+                flexShrink: 0,
               }}
             >
               <div>
@@ -789,7 +794,17 @@ export const CycleCalendarCard: FC = () => {
               </button>
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '14px',
+                flex: '1 1 auto',
+                minHeight: 0,
+                overflowY: 'auto',
+                overscrollBehavior: 'contain',
+              }}
+            >
               {/* Lượng kinh */}
               <div>
                 <p style={{ margin: '0 0 6px', fontSize: '12px', fontWeight: 700, color: '#6b4c57' }}>
@@ -904,30 +919,32 @@ export const CycleCalendarCard: FC = () => {
                 }}
               />
 
-              <button
-                type="button"
-                onClick={saveDailySymptoms}
-                disabled={saving}
-                style={{
-                  width: '100%',
-                  padding: '12px',
-                  borderRadius: '16px',
-                  border: 'none',
-                  backgroundColor: '#d9789d',
-                  color: '#ffffff',
-                  fontSize: '14px',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  opacity: saving ? 0.6 : 1,
-                  boxShadow: '0 6px 14px #d9789d35',
-                }}
-              >
-                {saving ? 'Đang lưu...' : 'Lưu thông tin'}
-              </button>
             </div>
+            <button
+              type="button"
+              onClick={saveDailySymptoms}
+              disabled={saving}
+              style={{
+                width: '100%',
+                padding: '12px',
+                borderRadius: '16px',
+                border: 'none',
+                backgroundColor: '#d9789d',
+                color: '#ffffff',
+                fontSize: '14px',
+                fontWeight: 700,
+                cursor: 'pointer',
+                opacity: saving ? 0.6 : 1,
+                boxShadow: '0 6px 14px #d9789d35',
+                flexShrink: 0,
+              }}
+            >
+              {saving ? 'Đang lưu...' : 'Lưu thông tin'}
+            </button>
           </div>
-        </div>
-      )}
+        </div>,
+        document.body
+        )}
     </div>
   );
 };
