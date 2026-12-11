@@ -1029,6 +1029,10 @@ textarea::placeholder {
   text-align: center;
 }
 
+.daily-egg-modal.has-fortune {
+  padding-top: 20px;
+}
+
 .daily-egg-eyebrow {
   margin: 0;
   color: #d9789d;
@@ -1169,7 +1173,7 @@ textarea::placeholder {
 }
 
 .daily-egg-fortune {
-  margin: 18px 0 0;
+  margin: 12px 0 0;
   padding: 16px;
   border: 1px solid #f5dbe5;
   border-radius: 18px;

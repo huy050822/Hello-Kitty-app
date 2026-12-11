@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 interface DailyFortune {
   id?: string
   fortune_date: string
+  slot_hour?: number
   fortune_text: string
 }
 
@@ -12,25 +13,25 @@ type DeviceMotionPermissionConstructor = typeof DeviceMotionEvent & {
 }
 
 const FORTUNE_POOL: { text: string }[] = [
-  { text: 'Hôm nay mọi việc của Lam sẽ trôi chảy nhẹ nhàng như một đám mây hồng' },
+  { text: 'Mong hôm nay Lam gặp toàn chuyện dễ chịu thôi, còn chuyện gì khó thì mình từ từ giải quyết nha' },
   { text: 'Một niềm vui nho nhỏ đang trên đường tìm tới em yêu vào chiều nay đó' },
   { text: 'Trúc Lam luôn làm tốt hơn em nghĩ rất nhiều, hôm nay cứ tự tin tỏa sáng nha' },
-  { text: 'Năng lượng tích cực đang bao quanh bbi, mọi dự định hôm nay đều thuận lợi' },
+  { text: 'Bbi cứ làm mọi thứ theo nhịp của mình nha, có chuyện gì không như ý thì cũng đừng buồn lâu' },
   { text: 'Hôm nay là ngày tuyệt vời để Chloe nuông chiều bản thân một chút xíu' },
   { text: 'Có người luôn âm thầm cổ vũ và mong em yêu thật vui vẻ suốt cả ngày dài' },
-  { text: 'Mọi muộn phiền sẽ tan biến hết, hôm nay Lam chỉ việc mỉm cười thật tươi thôi' },
+  { text: 'Nếu hôm nay có chuyện làm Lam không vui thì mong em nhớ vẫn có rất nhiều điều thương em' },
   { text: 'May mắn bất ngờ sẽ ghé thăm bbi ngay khi em ít ngờ tới nhất' },
   { text: 'Bước chậm lại một chút, hít thở sâu và tận hưởng một ngày thật dịu dàng nhé Trúc Lam' },
   { text: 'Hôm nay Chloe xứng đáng nhận được thật nhiều sự dịu dàng và yêu thương' },
 
-  { text: 'Mọi chuyện khó khăn hôm nay rồi cũng sẽ tự động tìm ra cách giải quyết cho Lam' },
-  { text: 'Em yêu chỉ cần giữ nụ cười trên môi thôi, cả thế giới dịu dàng sẽ tự tìm đến' },
+  { text: 'Có chuyện gì khó quá thì Lam cứ nghỉ một chút rồi tính tiếp, không cần phải tự ép mình đâu' },
+  { text: 'Em yêu không cần lúc nào cũng phải vui đâu, cứ là em thôi cũng đã đáng quý lắm rồi' },
   { text: 'Chúc bbi có một ngày thật năng suất nhưng vẫn dư dả thời gian nghỉ ngơi' },
   { text: 'Hôm nay Trúc Lam đi đâu cũng sẽ gặp toàn người dễ thương và chuyện tốt lành' },
-  { text: 'Đừng lo lắng quá nhiều nha Chloe, mọi thứ đang dần đi đúng hướng rồi đó' },
+  { text: 'Chloe đừng lo xa quá nha, chuyện nào chưa tới thì mình chưa cần phải ôm hết vào lòng đâu' },
   { text: 'Một tin nhắn hoặc cuộc gặp gỡ dễ thương sẽ làm bừng sáng ngày hôm nay của Lam' },
   { text: 'Em yêu nhớ uống đủ nước và ăn ngon miệng trong ngày hôm nay nhé' },
-  { text: 'Hôm nay là ngày của những điều nhỏ bé nhưng khiến bbi thấy hạnh phúc lạ thường' },
+  { text: 'Mong hôm nay bbi có một món ngon, một bài hát hay, hoặc một chuyện nhỏ khiến em vui cả buổi' },
   { text: 'Trúc Lam cứ mạnh dạn làm điều em thích, vận may hôm nay đứng về phía em' },
   { text: 'Chúc Chloe một ngày nhẹ tênh, không áp lực và ngập tràn tiếng cười' },
 
@@ -43,7 +44,7 @@ const FORTUNE_POOL: { text: string }[] = [
   { text: 'Em yêu không cần phải hoàn hảo mọi lúc, chỉ cần em vui và khỏe mạnh là đủ' },
   { text: 'Vận may nhỏ hôm nay sẽ giúp bbi tiết kiệm được kha khá thời gian và công sức' },
   { text: 'Chúc Trúc Lam hôm nay ăn món gì cũng thấy ngon, đi đâu cũng thấy cảnh đẹp' },
-  { text: 'Chỉ cần Chloe giữ tâm thế thoải mái, mọi việc tự nhiên sẽ êm xuôi bất ngờ' },
+  { text: 'Chloe cứ thong thả thôi nha, không phải việc gì cũng cần hoàn thành thật nhanh đâu' },
 
   { text: 'Hôm nay Lam sẽ nhận được một lời khen thật lòng khiến em vui cả buổi' },
   { text: 'Nếu thấy hơi mệt một chút thì cứ dừng lại nghỉ ngơi nha em yêu, không sao đâu' },
@@ -51,10 +52,10 @@ const FORTUNE_POOL: { text: string }[] = [
   { text: 'Trúc Lam mang lại rất nhiều niềm vui cho mọi người xung quanh, hôm nay niềm vui sẽ quay lại với em' },
   { text: 'Một điều ước nho nhỏ của Chloe đang dần trở thành hiện thực từng chút một' },
   { text: 'Hôm nay Lam sẽ không phải chờ đợi lâu ở bất cứ đâu, mọi thứ đều suôn sẻ' },
-  { text: 'Chúc em yêu một ngày tràn đầy cảm hứng và không có bất kỳ chuyện gì làm em phiền lòng' },
+  { text: 'Mong hôm nay em yêu ít phải suy nghĩ linh tinh, có nhiều thời gian làm những điều em thích' },
   { text: 'Bbi cứ thoải mái là chính mình nhé, vì phiên bản tự nhiên của em luôn đáng yêu nhất' },
   { text: 'Hôm nay Trúc Lam sẽ tình cờ bắt gặp một khoảnh khắc đẹp khiến em muốn lưu lại ngay' },
-  { text: 'Mọi nút thắt nhỏ trong lòng Chloe sẽ được tháo gỡ êm ái trong ngày hôm nay' },
+  { text: 'Nếu trong lòng Chloe đang có điều gì chưa vui, mong hôm nay em sẽ thấy nhẹ hơn một chút' },
 
   { text: 'Chúc Lam hôm nay đi đường luôn gặp đèn xanh và những cơn gió mát lành' },
   { text: 'Em yêu xứng đáng có một buổi tối thật chill sau khi hoàn thành xong việc hôm nay' },
@@ -65,14 +66,14 @@ const FORTUNE_POOL: { text: string }[] = [
   { text: 'Dù ngoài kia có ồn ào thế nào, em yêu vẫn luôn có một góc nhỏ thật bình yên ở đây' },
   { text: 'Chúc bbi hôm nay làm việc gì cũng nhanh gọn, tâm trạng lúc nào cũng phơi phới' },
   { text: 'Trúc Lam ơi, hôm nay là một ngày rất đẹp để em tự thưởng cho mình một món đồ nhỏ xinh' },
-  { text: 'Chloe cứ yên tâm bước tiếp nhé, những điều tốt đẹp nhất vẫn đang đợi em ở phía trước' },
+  { text: 'Chloe cứ đi từng bước thôi nha, em không cần phải biết hết mọi chuyện phía trước mới được phép yên tâm' },
 
   { text: 'Hôm nay Lam sẽ tìm thấy niềm vui từ chính những điều quen thuộc hằng ngày' },
   { text: 'Em yêu hôm nay được phép lười biếng một xíu mà không cần phải áy náy đâu nha' },
   { text: 'Một bài hát hợp gu tình cờ vang lên hôm nay sẽ giúp bbi yêu đời hơn hẳn' },
   { text: 'Chúc Trúc Lam một ngày không vội vã, việc gì đến tay cũng xử lý gọn gàng' },
   { text: 'Hôm nay Chloe sẽ cảm nhận được rất rõ rằng mình luôn được quan tâm và trân trọng' },
-  { text: 'Lam cứ giữ nguồn năng lượng dễ thương này nhé, may mắn sẽ tự động bám theo em cả ngày' },
+  { text: 'Lam cứ vui vẻ theo cách của Lam nha, chỉ cần thấy em có một ngày dễ chịu là đã tốt lắm rồi' },
   { text: 'Hôm nay em yêu sẽ có một giấc ngủ trưa hoặc giấc ngủ tối thật sâu và ngon lành' },
   { text: 'Bbi đừng quên khen ngợi bản thân vào cuối ngày vì hôm nay em đã rất tuyệt vời rồi' },
   { text: 'Chúc Trúc Lam hôm nay mọi cuộc trò chuyện đều vui vẻ và mang lại nhiều tiếng cười' },
@@ -185,7 +186,7 @@ const FORTUNE_POOL: { text: string }[] = [
   { text: 'Em yêu hôm nay sẽ có cảm giác mọi thứ đều đang ủng hộ mình một cách âm thầm' },
   { text: 'Hôm nay Trúc Lam sẽ xử lý êm đẹp một việc tưởng chừng khá rắc rối' },
   { text: 'Chúc bbi hôm nay ăn vặt cũng thấy ngon mà ăn bữa chính cũng thấy tròn vị' },
-  { text: 'Chloe cứ giữ lòng mình thật nhẹ nhé, những chuyện cũ không còn làm phiền em được nữa' },
+  { text: 'Chuyện cũ nếu có chợt làm Chloe buồn thì cũng không sao, em cứ cho mình thời gian nha' },
 
   // --- 161 -> 180 ---
   { text: 'Hôm nay Lam sẽ nhận được một gợi ý hay ho giúp mọi việc trở nên đơn giản hơn nhiều' },
@@ -199,7 +200,7 @@ const FORTUNE_POOL: { text: string }[] = [
   { text: 'Một món đồ nhỏ xinh bị quên lãng sẽ bất ngờ mang lại niềm vui cho bbi hôm nay' },
   { text: 'Chloe hôm nay sẽ tỏa ra sự dễ thương tự nhiên khiến ai cũng muốn đối xử thật tốt' },
   { text: 'Hôm nay Lam sẽ không phải đắn đo quá lâu, mọi quyết định đều đến rất nhẹ nhàng' },
-  { text: 'Chúc em yêu hôm nay có thật nhiều khoảnh khắc bình yên để sạc lại pin tinh thần' },
+  { text: 'Mong em yêu có được một khoảng thời gian thật riêng tư, không ai hối, không việc gì phải vội' },
   { text: 'Hôm nay Trúc Lam sẽ thấy thời tiết như đang chiều lòng lịch trình của em vậy' },
   { text: 'Bbi cứ thoải mái mơ mộng một chút hôm nay nha, biết đâu lại nảy ra ý tưởng cực hay' },
   { text: 'Hôm nay Chloe sẽ cảm nhận được sự ấm áp từ những điều giản dị nhất' },
@@ -221,11 +222,11 @@ const FORTUNE_POOL: { text: string }[] = [
   { text: 'Bbi hôm nay sẽ thấy mọi rắc rối nhỏ đều tự động hóa giải một cách êm đẹp' },
   { text: 'Chúc Chloe hôm nay ăn ngon, ngủ kỹ và luôn giữ được vẻ rạng rỡ đáng yêu' },
   { text: 'Hôm nay Lam sẽ có một phút giây bất ngờ thấy lòng mình thật nhẹ nhõm' },
-  { text: 'Em yêu cứ tin vào những điều tốt đẹp nhé, vì chúng cũng đang tìm đường đến với em' },
+  { text: 'Em yêu cứ giữ lại một chút hy vọng nha, biết đâu hôm nay lại có chuyện nhỏ xíu làm em vui' },
   { text: 'Hôm nay Trúc Lam sẽ làm tốt hơn mong đợi ở việc em đang hơi hồi hộp' },
   { text: 'Bbi hôm nay không cần phải vội vã theo nhịp của ai hết, cứ đi theo cách của em thôi' },
   { text: 'Hôm nay Chloe sẽ gặp được một điều dễ thương làm em muốn kể lại ngay lập tức' },
-  { text: 'Chúc Lam hôm nay có thật nhiều niềm vui nhỏ xếp thành một ngày thật trọn vẹn' },
+  { text: 'Mong ngày của Lam được góp lại từ nhiều điều dễ thương: một bữa ăn ngon, vài câu chuyện vui và một buổi tối bình yên' },
   { text: 'Em yêu hôm nay sẽ cảm thấy được yêu thương và che chở theo cách thật dịu dàng' },
   { text: 'Hôm nay Trúc Lam sẽ thấy mọi kế hoạch trong ngày khớp nhau một cách kỳ diệu' },
   { text: 'Bbi ơi, hôm nay cứ thả lỏng vai ra và mỉm cười thật tươi với ngày mới nhé' },
@@ -235,8 +236,8 @@ const FORTUNE_POOL: { text: string }[] = [
   { text: 'Hôm nay Lam sẽ thấy mình có thêm nhiều kiên nhẫn để chờ đợi những điều xứng đáng' },
   { text: 'Em yêu hôm nay cứ tự tin thể hiện ý kiến của mình nha, mọi người sẽ rất lắng nghe đó' },
   { text: 'Hôm nay Trúc Lam sẽ có một bữa trưa thật ngon giúp nạp lại năng lượng cả buổi chiều' },
-  { text: 'Chúc bbi hôm nay tránh xa được mọi nguồn năng lượng tiêu cực, chỉ giữ lại niềm vui' },
-  { text: 'Chloe hôm nay sẽ bất ngờ nhận ra có người luôn nhớ đến những sở thích nhỏ của em' },
+  { text: 'Mong hôm nay bbi không phải nghe những điều khó chịu, chỉ gặp người dễ thương và chuyện khiến em vui thôi' },
+  { text: 'Biết đâu hôm nay Chloe lại gặp một điều gì đó làm em nhớ rằng những sở thích bé xíu của mình vẫn luôn đáng yêu' },
   { text: 'Hôm nay Lam sẽ thấy công việc trôi chảy bất ngờ, không bị ngắt quãng giữa chừng' },
   { text: 'Em yêu đừng ngại nhờ giúp đỡ nếu cần hôm nay nha, ai cũng sẵn lòng hỗ trợ em đó' },
   { text: 'Hôm nay Trúc Lam sẽ có một góc nhìn mới mẻ giúp mọi chuyện trở nên đơn giản hơn' },
@@ -285,28 +286,36 @@ const FORTUNE_POOL: { text: string }[] = [
   { text: 'Em yêu hôm nay nhớ lắng nghe cơ thể mình nhé, đói thì ăn mà mệt thì nghỉ ngay nha' },
   { text: 'Hôm nay Trúc Lam sẽ có một ngày thật nhiều màu sắc tươi sáng và dịu mắt' },
   { text: 'Bbi hôm nay sẽ bất ngờ nhận ra mình đã vượt qua được điều từng nghĩ là khó' },
-  { text: 'Chúc Chloe hôm nay luôn cảm thấy an toàn, vui vẻ và được trân trọng' },
+  { text: 'Mong Chloe hôm nay được ở cạnh những người khiến em thấy thoải mái, được lắng nghe và được là chính mình' },
   { text: 'Hôm nay Lam sẽ tình cờ nghe được một lời khuyên hoặc chia sẻ cực kỳ hữu ích' },
   { text: 'Em yêu hôm nay cứ để mọi thứ diễn ra tự nhiên nhất, điều tốt đẹp sẽ tự tìm tới' },
   { text: 'Hôm nay Trúc Lam sẽ thấy mình thật có duyên với những món ăn ngon' },
   { text: 'Bbi ơi, hôm nay là một ngày rất thích hợp để làm điều gì đó khiến em thấy vui' },
-  { text: 'Hôm nay Chloe sẽ thấy mọi lo âu tan nhanh như sương sớm dưới ánh nắng' },
+  { text: 'Nếu hôm nay Chloe vẫn còn lo lắng thì cũng không sao nha, mong em sẽ có ai đó để tâm sự và thấy lòng nhẹ hơn' },
   { text: 'Chúc Lam hôm nay luôn giữ được trái tim nhẹ tênh và ánh mắt lấp lánh' },
-  { text: 'Em yêu hôm nay sẽ nhận ra hạnh phúc đôi khi chỉ nằm ở một buổi chiều thật yên' },
+  { text: 'Đôi khi chỉ cần một buổi chiều yên ắng, một món em thích và không phải vội đi đâu cũng đủ vui rồi em yêu ha' },
   { text: 'Hôm nay Trúc Lam sẽ có thêm thật nhiều niềm tin vào chặng đường phía trước' },
-  { text: 'Bbi hôm nay sẽ khép lại ngày mới bằng một nụ cười thật hài lòng và ấm áp' },
-  { text: 'Chúc Chloe một ngày thật trọn vẹn, dịu dàng và ngập tràn những điều may mắn nhỏ xinh' },
+  { text: 'Mong cuối ngày bbi có thể mỉm cười một chút và tự nhủ: hôm nay mình đã làm tốt rồi' },
+  { text: 'Chúc Chloe hôm nay có một ngày dễ chịu nha, nhớ ăn ngon, nghỉ ngơi đủ và đừng quên thương bản thân một chút' },
 
 ];
 const LOCAL_FORTUNE_KEY = 'hello-kitty-daily-fortune'
 const DAILY_FORTUNE_UPDATED_EVENT = 'daily-fortune-updated'
 const LOCAL_EGG_SELECTION_KEY = 'hello-kitty-daily-egg-selection'
-const EGG_NUMBERS = [2, 3, 4, 5, 6, 7, 8] as const
+const LOCAL_EGG_PROGRESS_KEY = 'hello-kitty-daily-egg-progress-v1'
+const EGG_NUMBERS = [
+  2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
+] as const
 const VN_TIME_OFFSET_MS = 7 * 60 * 60 * 1000
-const DAILY_RESET_HOUR = 0
-const DAILY_RESET_MINUTE = 0
+const EGG_SLOT_HOURS = [0, 9, 15, 18, 22] as const
 
 type EggNumber = (typeof EGG_NUMBERS)[number]
+type EggSlot = (typeof EGG_SLOT_HOURS)[number]
+
+interface EggSlotInfo {
+  date: string
+  slot: EggSlot
+}
 
 interface DailyEggSelection {
   date: string
@@ -314,40 +323,124 @@ interface DailyEggSelection {
   remaining: EggNumber[]
 }
 
-function getTodayVN(): string {
-  const vnNow = new Date(Date.now() + VN_TIME_OFFSET_MS)
-  const hour = vnNow.getUTCHours()
-  const minute = vnNow.getUTCMinutes()
-  const beforeReset =
-    hour < DAILY_RESET_HOUR ||
-    (hour === DAILY_RESET_HOUR && minute < DAILY_RESET_MINUTE)
-
-  if (beforeReset) vnNow.setUTCDate(vnNow.getUTCDate() - 1)
-  return vnNow.toISOString().slice(0, 10)
+interface DailyEggProgress {
+  date: string
+  slot: EggSlot
+  fortune: DailyFortune
 }
 
-function hasDailyWindowStarted(): boolean {
-  const vnNow = new Date(Date.now() + VN_TIME_OFFSET_MS)
+function getCurrentEggSlot(nowMs = Date.now()): EggSlotInfo {
+  const vnNow = new Date(nowMs + VN_TIME_OFFSET_MS)
   const hour = vnNow.getUTCHours()
-  const minute = vnNow.getUTCMinutes()
+  let slot: EggSlot = 0
+  for (const start of EGG_SLOT_HOURS) {
+    if (hour >= start) slot = start
+  }
+  return { date: vnNow.toISOString().slice(0, 10), slot }
+}
+
+function getSlotKey(info: EggSlotInfo): string {
+  return `${info.date}-${String(info.slot).padStart(2, '0')}`
+}
+
+function isCurrentEggSlot(date: string, slot: EggSlot): boolean {
+  const current = getCurrentEggSlot()
+  return current.date === date && current.slot === slot
+}
+
+function getEggSlotLabel(slot: EggSlot): string {
+  return `${slot}h`
+}
+
+function isEggSlot(value: unknown): value is EggSlot {
   return (
-    hour > DAILY_RESET_HOUR ||
-    (hour === DAILY_RESET_HOUR && minute >= DAILY_RESET_MINUTE)
+    typeof value === 'number' &&
+    EGG_SLOT_HOURS.some((slot) => slot === value)
   )
 }
 
-function getMillisecondsUntilNextReset(): number {
-  const now = Date.now() + VN_TIME_OFFSET_MS
-  const vnNow = new Date(now)
-  const todayReset = Date.UTC(
-    vnNow.getUTCFullYear(),
-    vnNow.getUTCMonth(),
-    vnNow.getUTCDate(),
-    DAILY_RESET_HOUR,
-    DAILY_RESET_MINUTE,
-  )
-  const nextReset = now < todayReset ? todayReset : todayReset + 86_400_000
-  return nextReset - now
+function getMillisecondsUntilNextReset(nowMs = Date.now()): number {
+  const vnNow = new Date(nowMs + VN_TIME_OFFSET_MS)
+  const nextSlotHour = EGG_SLOT_HOURS.find((hour) => hour > vnNow.getUTCHours())
+  const nextSlotUtcMs =
+    Date.UTC(
+      vnNow.getUTCFullYear(),
+      vnNow.getUTCMonth(),
+      vnNow.getUTCDate() + (nextSlotHour === undefined ? 1 : 0),
+      nextSlotHour ?? EGG_SLOT_HOURS[0],
+      0,
+      0,
+      0,
+    ) - VN_TIME_OFFSET_MS
+
+  return Math.max(500, nextSlotUtcMs - nowMs + 500)
+}
+
+function readDailyEggProgress(
+  date: string,
+  slot: EggSlot,
+): DailyEggProgress | null {
+  try {
+    const stored = window.localStorage.getItem(LOCAL_EGG_PROGRESS_KEY)
+    if (!stored) return null
+    const parsed: unknown = JSON.parse(stored)
+    if (!Array.isArray(parsed)) return null
+    const matching = parsed.find(
+      (item): item is DailyEggProgress =>
+        Boolean(
+          item &&
+            typeof item === 'object' &&
+            'date' in item &&
+            item.date === date &&
+            'slot' in item &&
+            item.slot === slot &&
+            'fortune' in item &&
+            isDailyFortune(item.fortune),
+        ),
+    )
+    return matching ?? null
+  } catch (error) {
+    console.error('Không thể đọc lượt lắc trứng đã lưu:', error)
+    return null
+  }
+}
+
+function saveDailyEggProgress(progress: DailyEggProgress): boolean {
+  try {
+    const stored = window.localStorage.getItem(LOCAL_EGG_PROGRESS_KEY)
+    const parsed: unknown = stored ? JSON.parse(stored) : []
+    const entries = Array.isArray(parsed)
+      ? parsed.filter(
+          (item): item is DailyEggProgress =>
+            Boolean(
+              item &&
+                typeof item === 'object' &&
+                'date' in item &&
+                typeof item.date === 'string' &&
+                'slot' in item &&
+                isEggSlot(item.slot) &&
+                'fortune' in item &&
+                isDailyFortune(item.fortune),
+            ),
+        )
+      : []
+    const next = entries.filter(
+      (entry) => entry.date !== progress.date || entry.slot !== progress.slot,
+    )
+    const currentDate = getCurrentEggSlot().date
+    const retained = next.filter(
+      (entry) => entry.date === currentDate || entry.date === progress.date,
+    )
+    retained.push(progress)
+    window.localStorage.setItem(
+      LOCAL_EGG_PROGRESS_KEY,
+      JSON.stringify(retained),
+    )
+    return true
+  } catch (error) {
+    console.error('Không thể lưu lượt lắc trứng:', error)
+    return false
+  }
 }
 
 function isEggNumber(value: unknown): value is EggNumber {
@@ -366,8 +459,8 @@ function isDailyEggSelection(value: unknown): value is DailyEggSelection {
   )
 }
 
-function getDailyEggImage(): string {
-  const today = getTodayVN()
+function getDailyEggImage(slotInfo = getCurrentEggSlot()): string {
+  const slotKey = getSlotKey(slotInfo)
   let previousSelection: DailyEggSelection | null = null
 
   try {
@@ -380,7 +473,7 @@ function getDailyEggImage(): string {
     console.error('Không thể đọc lịch sử ảnh trứng:', error)
   }
 
-  if (previousSelection?.date === today) {
+  if (previousSelection?.date === slotKey) {
     return `/assets/kitty-egg-${previousSelection.eggNumber}.webp`
   }
 
@@ -394,7 +487,7 @@ function getDailyEggImage(): string {
 
   const eggNumber = candidates[Math.floor(Math.random() * candidates.length)]
   const selection: DailyEggSelection = {
-    date: today,
+    date: slotKey,
     eggNumber,
     remaining: remaining.filter((remainingEgg) => remainingEgg !== eggNumber),
   }
@@ -420,20 +513,6 @@ function isDailyFortune(value: unknown): value is DailyFortune {
   )
 }
 
-function readLocalFortune(today: string): DailyFortune | null {
-  try {
-    const stored = window.localStorage.getItem(LOCAL_FORTUNE_KEY)
-    if (!stored) return null
-    const parsed: unknown = JSON.parse(stored)
-    return isDailyFortune(parsed) && parsed.fortune_date === today
-      ? parsed
-      : null
-  } catch (error) {
-    console.error('Không thể đọc lời chúc đã lưu trên thiết bị:', error)
-    return null
-  }
-}
-
 function saveLocalFortune(fortune: DailyFortune): boolean {
   try {
     window.localStorage.setItem(LOCAL_FORTUNE_KEY, JSON.stringify(fortune))
@@ -449,11 +528,11 @@ function notifyDailyFortuneUpdated(): void {
 }
 
 export function DailyEggModal() {
-  const [eggImage, setEggImage] = useState(() =>
-    hasDailyWindowStarted() ? getDailyEggImage() : '/assets/kitty-egg.webp',
+  const [slotInfo, setSlotInfo] = useState<EggSlotInfo>(() =>
+    getCurrentEggSlot(),
   )
-  const [dailyWindowActive, setDailyWindowActive] = useState(
-    hasDailyWindowStarted,
+  const [eggImage, setEggImage] = useState(() =>
+    getDailyEggImage(),
   )
   const [isOpen, setIsOpen] = useState(false)
   const [todayFortune, setTodayFortune] = useState<DailyFortune | null>(null)
@@ -464,6 +543,7 @@ export function DailyEggModal() {
   const [isRevealing, setIsRevealing] = useState(false)
   const [statusMessage, setStatusMessage] = useState('')
 
+  const activeSlotKeyRef = useRef(getSlotKey(slotInfo))
   const shakeCountRef = useRef(0)
   const lastShakeTimeRef = useRef(0)
   const isOpeningRef = useRef(false)
@@ -474,86 +554,128 @@ export function DailyEggModal() {
     let openTimer: number | null = null
     let resetTimer: number | null = null
 
-    async function checkToday() {
-      const today = getTodayVN()
-      let fortune: DailyFortune | null = null
-
+    async function checkSlot(target: EggSlotInfo) {
+      const { date, slot } = target
+      let existingFortune: DailyFortune | null = null
       if (supabase) {
         const { data, error } = await supabase
           .from('daily_fortunes')
-          .select('fortune_date, fortune_text')
-          .eq('fortune_date', today)
+          .select('fortune_date, slot_hour, fortune_text')
+          .eq('fortune_date', date)
+          .eq('slot_hour', slot)
           .maybeSingle()
 
         if (error) {
-          console.error('Không thể tải lời chúc hôm nay:', error)
+          console.error('Không thể tải lời chúc lượt hiện tại:', error)
           setStatusMessage('Không đồng bộ được lời chúc với Supabase.')
         } else if (isDailyFortune(data)) {
-          fortune = data
+          existingFortune = data
         }
       } else {
         setStatusMessage('Lời chúc chỉ được lưu trên thiết bị này.')
       }
 
-      if (!fortune) fortune = readLocalFortune(today)
-      if (cancelled) return
+      if (!existingFortune) {
+        const savedProgress = readDailyEggProgress(date, slot)
+        if (savedProgress) existingFortune = savedProgress.fortune
+      }
 
-      if (fortune) {
-        saveLocalFortune(fortune)
-        setTodayFortune(fortune)
+      if (cancelled || !isCurrentEggSlot(date, slot)) return
+
+      if (existingFortune) {
+        saveDailyEggProgress({ date, slot, fortune: existingFortune })
+        saveLocalFortune(existingFortune)
+        setTodayFortune(existingFortune)
         setHasUnopenedToday(false)
         notifyDailyFortuneUpdated()
         return
       }
 
       setHasUnopenedToday(true)
-      openTimer = window.setTimeout(() => setIsOpen(true), 1200)
+      openTimer = window.setTimeout(() => {
+        if (!cancelled && isCurrentEggSlot(date, slot)) setIsOpen(true)
+      }, 1200)
     }
 
-    function checkTodaySafely() {
-      void checkToday().catch((error: unknown) => {
-        console.error('Không thể kiểm tra lời chúc hôm nay:', error)
-        if (!cancelled) {
-          setStatusMessage('Không thể tải lời chúc. Cậu vẫn có thể mở trứng thử nhé.')
+    function checkSlotSafely(target: EggSlotInfo) {
+      void checkSlot(target).catch((error: unknown) => {
+        console.error('Không thể kiểm tra lời chúc lượt hiện tại:', error)
+        if (!cancelled && isCurrentEggSlot(target.date, target.slot)) {
+          setStatusMessage(
+            'Không thể tải lời chúc. Cậu vẫn có thể mở trứng thử nhé.',
+          )
           setHasUnopenedToday(true)
-          openTimer = window.setTimeout(() => setIsOpen(true), 1200)
+          openTimer = window.setTimeout(() => {
+            if (
+              !cancelled &&
+              isCurrentEggSlot(target.date, target.slot)
+            ) {
+              setIsOpen(true)
+            }
+          }, 1200)
         }
       })
     }
 
+    function resetForSlot(nextSlot: EggSlotInfo) {
+      activeSlotKeyRef.current = getSlotKey(nextSlot)
+      if (openTimer !== null) {
+        window.clearTimeout(openTimer)
+        openTimer = null
+      }
+      if (wobbleTimerRef.current !== null) {
+        window.clearTimeout(wobbleTimerRef.current)
+        wobbleTimerRef.current = null
+      }
+
+      setSlotInfo(nextSlot)
+      setTodayFortune(null)
+      setHasUnopenedToday(false)
+      setShakeCount(0)
+      shakeCountRef.current = 0
+      lastShakeTimeRef.current = 0
+      setIsWobbling(false)
+      isOpeningRef.current = false
+      setIsRevealing(false)
+      setStatusMessage('')
+      setEggImage(getDailyEggImage(nextSlot))
+      checkSlotSafely(nextSlot)
+    }
+
     function scheduleNextReset() {
+      if (resetTimer !== null) window.clearTimeout(resetTimer)
       resetTimer = window.setTimeout(() => {
         if (cancelled) return
-        if (!hasDailyWindowStarted()) {
-          scheduleNextReset()
-          return
+        const nextSlot = getCurrentEggSlot()
+        if (getSlotKey(nextSlot) !== activeSlotKeyRef.current) {
+          resetForSlot(nextSlot)
         }
-        if (openTimer !== null) window.clearTimeout(openTimer)
-        setDailyWindowActive(true)
-        setTodayFortune(null)
-        setHasUnopenedToday(false)
-        setShakeCount(0)
-        shakeCountRef.current = 0
-        lastShakeTimeRef.current = 0
-        if (wobbleTimerRef.current !== null) {
-          window.clearTimeout(wobbleTimerRef.current)
-          wobbleTimerRef.current = null
-        }
-        setIsWobbling(false)
-        isOpeningRef.current = false
-        setIsRevealing(false)
-        setStatusMessage('')
-        setEggImage(getDailyEggImage())
-        checkTodaySafely()
         scheduleNextReset()
       }, getMillisecondsUntilNextReset())
     }
 
-    if (hasDailyWindowStarted()) checkTodaySafely()
+    function handleResume() {
+      if (cancelled || document.visibilityState === 'hidden') return
+      const current = getCurrentEggSlot()
+      if (getSlotKey(current) !== activeSlotKeyRef.current) {
+        resetForSlot(current)
+      }
+      scheduleNextReset()
+    }
+
+    const initialSlot = getCurrentEggSlot()
+    activeSlotKeyRef.current = getSlotKey(initialSlot)
+    setSlotInfo(initialSlot)
+    checkSlotSafely(initialSlot)
     scheduleNextReset()
+
+    document.addEventListener('visibilitychange', handleResume)
+    window.addEventListener('focus', handleResume)
 
     return () => {
       cancelled = true
+      document.removeEventListener('visibilitychange', handleResume)
+      window.removeEventListener('focus', handleResume)
       if (openTimer !== null) window.clearTimeout(openTimer)
       if (resetTimer !== null) window.clearTimeout(resetTimer)
       if (wobbleTimerRef.current !== null) {
@@ -566,12 +688,13 @@ export function DailyEggModal() {
     if (isOpeningRef.current) return
     isOpeningRef.current = true
     setIsRevealing(true)
+    const { date, slot } = getCurrentEggSlot()
     await new Promise<void>((resolve) => window.setTimeout(resolve, 420))
 
-    const today = getTodayVN()
     const picked = FORTUNE_POOL[Math.floor(Math.random() * FORTUNE_POOL.length)]
     let fortune: DailyFortune = {
-      fortune_date: today,
+      fortune_date: date,
+      slot_hour: slot,
       fortune_text: picked.text,
     }
 
@@ -580,8 +703,16 @@ export function DailyEggModal() {
       if (supabase) {
         const { data, error } = await supabase
           .from('daily_fortunes')
-          .upsert({ ...fortune, lucky_item: '' }, { onConflict: 'fortune_date' })
-          .select('fortune_date, fortune_text')
+          .upsert(
+            {
+              fortune_date: date,
+              slot_hour: slot,
+              fortune_text: picked.text,
+              lucky_item: '',
+            },
+            { onConflict: 'fortune_date,slot_hour' },
+          )
+          .select('fortune_date, slot_hour, fortune_text')
           .single()
 
         if (error) {
@@ -594,31 +725,45 @@ export function DailyEggModal() {
         }
       }
 
+      const progressSaved = saveDailyEggProgress({ date, slot, fortune })
       const savedLocally = saveLocalFortune(fortune)
       if (!savedRemotely) {
         setStatusMessage(
-          savedLocally
+          progressSaved && savedLocally
             ? 'Lời chúc đã lưu trên thiết bị này, chưa đồng bộ với Supabase.'
-            : 'Không lưu được lời chúc. Nội dung chỉ còn trong phiên hiện tại.',
+            : 'Không lưu được lượt lắc. Nội dung chỉ còn trong phiên hiện tại.',
         )
       } else {
-        setStatusMessage('')
+        setStatusMessage(
+          progressSaved
+            ? ''
+            : 'Không lưu được lượt lắc. Nội dung chỉ còn trong phiên hiện tại.',
+        )
       }
 
-      setTodayFortune(fortune)
-      setHasUnopenedToday(false)
       notifyDailyFortuneUpdated()
+      if (isCurrentEggSlot(date, slot)) {
+        setTodayFortune(fortune)
+        setHasUnopenedToday(false)
+      } else {
+        setIsOpen(false)
+      }
     } catch (error) {
       console.error('Không thể mở trứng may mắn:', error)
+      saveDailyEggProgress({ date, slot, fortune })
       const savedLocally = saveLocalFortune(fortune)
-      setTodayFortune(fortune)
-      setHasUnopenedToday(false)
       notifyDailyFortuneUpdated()
       setStatusMessage(
         savedLocally
           ? 'Lời chúc đã lưu trên thiết bị này, chưa đồng bộ với Supabase.'
-          : 'Không thể lưu lời chúc. Nội dung chỉ còn trong phiên hiện tại.',
+          : 'Không thể lưu lượt lắc. Nội dung chỉ còn trong phiên hiện tại.',
       )
+      if (isCurrentEggSlot(date, slot)) {
+        setTodayFortune(fortune)
+        setHasUnopenedToday(false)
+      } else {
+        setIsOpen(false)
+      }
     } finally {
       setIsRevealing(false)
     }
@@ -626,7 +771,6 @@ export function DailyEggModal() {
 
   const triggerShakeStep = useCallback(() => {
     if (
-      !dailyWindowActive ||
       todayFortune ||
       isRevealing ||
       isOpeningRef.current
@@ -652,10 +796,9 @@ export function DailyEggModal() {
     setShakeCount(nextCount)
 
     if (nextCount >= 3) void revealFortune()
-  }, [dailyWindowActive, isRevealing, revealFortune, todayFortune])
+  }, [isRevealing, revealFortune, todayFortune])
 
   const enableMotionSensor = useCallback(async () => {
-    if (!dailyWindowActive) return
     if (motionEnabled) {
       triggerShakeStep()
       return
@@ -682,10 +825,10 @@ export function DailyEggModal() {
     }
 
     triggerShakeStep()
-  }, [dailyWindowActive, motionEnabled, triggerShakeStep])
+  }, [motionEnabled, triggerShakeStep])
 
   useEffect(() => {
-    if (!isOpen || !dailyWindowActive || todayFortune || !motionEnabled) return
+    if (!isOpen || todayFortune || !motionEnabled) return
 
     let lastX = 0
     let lastY = 0
@@ -725,7 +868,9 @@ export function DailyEggModal() {
 
     window.addEventListener('devicemotion', handleMotion)
     return () => window.removeEventListener('devicemotion', handleMotion)
-  }, [dailyWindowActive, isOpen, motionEnabled, todayFortune, triggerShakeStep])
+  }, [isOpen, motionEnabled, todayFortune, triggerShakeStep])
+
+  const slotLabel = getEggSlotLabel(slotInfo.slot)
 
   return (
     <>
@@ -734,7 +879,7 @@ export function DailyEggModal() {
           type="button"
           className="daily-egg-launcher is-unopened"
           onClick={() => setIsOpen(true)}
-          aria-label="Lời chúc may mắn mỗi ngày"
+          aria-label={`Lượt lắc trứng ${slotLabel}`}
         >
           <img
             src="/assets/kitty-egg.webp"
@@ -753,26 +898,19 @@ export function DailyEggModal() {
           onClick={() => setIsOpen(false)}
         >
           <section
-            className="daily-egg-modal"
+            className={`daily-egg-modal ${todayFortune ? 'has-fortune' : ''}`}
             role="dialog"
             aria-modal="true"
             aria-labelledby="daily-egg-title"
             onClick={(event) => event.stopPropagation()}
           >
-            {!dailyWindowActive ? (
-              <>
-                <h2 id="daily-egg-title">Trứng mở từ 0 giờ</h2>
-                <p className="daily-egg-hint">
-                  Quay lại sau 0 giờ để nhận lời chúc và lắc trứng nhé.
-                </p>
-              </>
-            ) : todayFortune ? (
+            {todayFortune ? (
               <>
                 <h2
                   id="daily-egg-title"
                   className="daily-egg-fortune-title"
                 >
-                  LỜI CHÚC TỐT LÀNH HÔM NAY
+                  LỜI CHÚC TỐT LÀNH
                 </h2>
                 <p className="daily-egg-fortune">“{todayFortune.fortune_text}”</p>
                 {statusMessage && (
@@ -788,7 +926,10 @@ export function DailyEggModal() {
               </>
             ) : (
               <>
-                <h2 id="daily-egg-title">Lắc điện thoại để mở trứng</h2>
+                <h2 id="daily-egg-title">
+                  Trứng May Mắn
+                </h2>
+        
                 <button
                   type="button"
                   className={`daily-egg-shell ${isWobbling ? 'is-wobbling' : ''}`}
