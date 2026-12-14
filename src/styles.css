@@ -4061,3 +4061,116 @@ textarea::placeholder {
     filter: drop-shadow(0 8px 16px rgba(217, 120, 157, 0.25));
   }
 }
+
+/* Fix lệch & tràn khung tab Thư trên điện thoại */
+.page,
+.letters-layout,
+.inbox-section,
+.letter-flip-scene,
+.today-letters-list,
+.inbox-list,
+.letter-archive,
+.letter-archive-list,
+.archive-item {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.letter-flip-scene {
+  perspective: 1200px;
+  -webkit-perspective: 1200px;
+}
+
+.letter-flip-card {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'face';
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+}
+
+.letter-flip-card:focus-visible {
+  outline: 3px solid #e9a1bd;
+  outline-offset: 3px;
+}
+
+.letter-face {
+  grid-area: face;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.letter-face-front {
+  transform: rotateY(0deg);
+}
+
+.letter-front-top {
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 100%;
+}
+
+.letter-face-front strong,
+.letter-teaser,
+.letter-back-head strong,
+.letter-meta,
+.letter-face-back .letter-body {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.letter-back-head {
+  width: 100%;
+  min-width: 0;
+}
+
+.letter-back-head > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.inbox-row,
+.letter-archive-toggle,
+.archive-item-head {
+  margin: 0;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.inbox-row-top,
+.inbox-row-bottom {
+  width: 100%;
+  min-width: 0;
+}
+
+.inbox-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.archive-item-meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.archive-item-head > svg,
+.letter-archive-toggle > svg {
+  flex-shrink: 0;
+}
+
+.empty-letter-card {
+  width: 100%;
+  box-sizing: border-box;
+}

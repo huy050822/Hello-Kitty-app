@@ -154,10 +154,17 @@ export default function LettersTab() {
         {todayLetters.length > 0 && activeLetter ? (
           <>
             <div ref={cardRef} className="letter-flip-scene">
-              <button
-                type="button"
+              <div
+                role="button"
+                tabIndex={0}
                 className={`letter-flip-card ${opened ? 'is-flipped' : ''}`}
                 onClick={handleFlipCard}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    handleFlipCard()
+                  }
+                }}
                 aria-pressed={opened}
                 aria-label={opened ? 'Chạm để lật gấp thư' : 'Chạm để lật mở thư'}
               >
@@ -199,7 +206,7 @@ export default function LettersTab() {
 
                   <small className="letter-flip-hint">CHẠM LẦN NỮA ĐỂ LẬT LẠI</small>
                 </div>
-              </button>
+              </div>
             </div>
 
             <div className="today-letters-list inbox-list">
