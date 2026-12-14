@@ -1,17 +1,22 @@
 @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&display=swap');
 
-html,
+html {
+  margin: 0;
+  height: auto;
+  min-height: 100%;
+  overflow-x: clip;
+  overscroll-behavior-y: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
 body {
   margin: 0;
   height: auto;
   min-height: 100%;
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior-y: none;
-  -webkit-tap-highlight-color: transparent;
+  overflow-x: clip;
+  overflow-y: visible;
   touch-action: manipulation;
-  -webkit-text-size-adjust: 100%;
-  -webkit-overflow-scrolling: touch;
 }
 
 .cycle-period-toggle {
@@ -3319,4 +3324,740 @@ textarea::placeholder {
   margin: 0;
   color: #c23b5c;
   font-size: 12px;
+}
+
+/* Proxy kích hoạt Taptic Engine trên iOS 17.4+ */
+.daily-egg-haptic-proxy {
+  position: fixed;
+  top: -100px;
+  left: -100px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* Rung khung modal tạo cảm giác rung cả máy */
+.daily-egg-modal.is-shaking.shake-lvl-1 {
+  animation: egg-modal-shake-1 0.34s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+.daily-egg-modal.is-shaking.shake-lvl-2 {
+  animation: egg-modal-shake-2 0.38s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+.daily-egg-modal.is-shaking.shake-lvl-3 {
+  animation: egg-modal-shake-3 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+/* Rung quả trứng mạnh dần theo từng vết nứt */
+.daily-egg-shell.is-wobbling.shake-lvl-1 {
+  animation: egg-crack-wobble-1 0.34s ease-in-out;
+}
+
+.daily-egg-shell.is-wobbling.shake-lvl-2 {
+  animation: egg-crack-wobble-2 0.38s ease-in-out;
+}
+
+.daily-egg-shell.is-wobbling.shake-lvl-3 {
+  animation: egg-crack-wobble-3 0.42s ease-in-out;
+}
+
+@keyframes egg-modal-shake-1 {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  20% { transform: translate3d(-3px, 1px, 0) rotate(-0.4deg); }
+  45% { transform: translate3d(3px, -1px, 0) rotate(0.4deg); }
+  70% { transform: translate3d(-2px, 1px, 0) rotate(-0.2deg); }
+}
+
+@keyframes egg-modal-shake-2 {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  15% { transform: translate3d(-6px, 2px, 0) rotate(-0.9deg); }
+  35% { transform: translate3d(6px, -2px, 0) rotate(0.9deg); }
+  55% { transform: translate3d(-5px, 2px, 0) rotate(-0.6deg); }
+  75% { transform: translate3d(4px, -1px, 0) rotate(0.5deg); }
+}
+
+@keyframes egg-modal-shake-3 {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  12% { transform: translate3d(-10px, 3px, 0) rotate(-1.5deg); }
+  28% { transform: translate3d(10px, -3px, 0) rotate(1.5deg); }
+  46% { transform: translate3d(-8px, 3px, 0) rotate(-1.2deg); }
+  64% { transform: translate3d(8px, -2px, 0) rotate(1.2deg); }
+  82% { transform: translate3d(-4px, 1px, 0) rotate(-0.5deg); }
+}
+
+@keyframes egg-crack-wobble-1 {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  25% { transform: rotate(-8deg) scale(1.03, 0.97); }
+  55% { transform: rotate(7deg) scale(0.98, 1.03); }
+  80% { transform: rotate(-4deg) scale(1.01, 0.99); }
+}
+
+@keyframes egg-crack-wobble-2 {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  20% { transform: rotate(-13deg) scale(1.06, 0.94); }
+  45% { transform: rotate(12deg) scale(0.95, 1.06); }
+  70% { transform: rotate(-8deg) scale(1.03, 0.97); }
+  88% { transform: rotate(5deg) scale(1); }
+}
+
+@keyframes egg-crack-wobble-3 {
+  0% { transform: rotate(0deg) scale(1); }
+  15% { transform: rotate(-17deg) scale(1.09, 0.91); }
+  35% { transform: rotate(17deg) scale(0.93, 1.09); }
+  55% { transform: rotate(-14deg) scale(1.08, 0.93); }
+  75% { transform: rotate(12deg) scale(1.05, 0.96); }
+  100% { transform: rotate(0deg) scale(1.12); }
+}
+
+/* ==========================================================================
+   RESPONSIVE CHUẨN iPhone · iPad (dọc/ngang) · MacBook
+   ========================================================================== */
+
+.page[hidden] {
+  display: none !important;
+}
+
+/* Nền tràn full màn hình 100% từ >= 600px (bỏ khung hộp điện thoại cũ) */
+@media (min-width: 600px) {
+  body {
+    padding: 0;
+    background: #fff7fa;
+  }
+
+  .app-shell {
+    width: 100%;
+    max-width: none;
+    min-height: 100dvh;
+    margin: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .bottom-nav {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    transform: none;
+    width: 100%;
+    border-radius: 0;
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+}
+
+/* ---------- iPad dọc & Tablet (740px+) ---------- */
+@media (min-width: 740px) {
+  .app-shell {
+    padding: max(24px, env(safe-area-inset-top)) 32px calc(104px + env(safe-area-inset-bottom));
+  }
+
+  /* Nền full 100% nhưng nội dung căn giữa gọn 760px để không bị bè ngang */
+  .app-shell > .topbar,
+  .app-shell > .page,
+  .app-shell > .app-footer {
+    width: 100%;
+    max-width: 760px;
+    margin-inline: auto;
+  }
+
+  .app-shell:not(:has(.bottom-nav)) {
+    padding-bottom: 36px;
+  }
+
+  .app-shell:not(:has(.bottom-nav)) > * {
+    width: 100%;
+    max-width: 680px;
+    margin-inline: auto;
+  }
+
+  .topbar {
+    margin: 0 auto 22px;
+  }
+
+  .avatar {
+    width: 48px;
+    height: 48px;
+    border-radius: 17px;
+  }
+
+  /* ---- TAB NHÀ ---- */
+  .hero-card {
+    min-height: 270px;
+    padding: 32px 34px;
+    border-radius: 28px;
+  }
+
+  .hero-copy {
+    max-width: 58%;
+  }
+
+  .tiny-pill {
+    font-size: 12px;
+    padding: 6px 13px;
+  }
+
+  .hero-card h2 {
+    font-size: 36px;
+    margin: 16px 0 10px;
+  }
+
+  .hero-card p {
+    font-size: 14.5px;
+    margin-bottom: 20px;
+  }
+
+  .primary-button {
+    font-size: 14px;
+    padding: 13px 20px;
+  }
+
+  .hero-kitty {
+    right: 26px;
+    bottom: 10px;
+    width: 224px;
+  }
+
+  .section-block {
+    margin-top: 24px;
+  }
+
+  .home-diary-section {
+    margin-top: 24px;
+  }
+
+  .section-heading h3,
+  .home-diary-section .section-head h2,
+  .care-card h3 {
+    font-size: 17.5px;
+  }
+
+  .mood-grid {
+    gap: 12px;
+  }
+
+  .mood-button {
+    padding: 16px 8px 13px;
+    border-radius: 20px;
+    gap: 8px;
+  }
+
+  .mood-icon {
+    width: 46px;
+    height: 46px;
+  }
+
+  .mood-button small {
+    font-size: 12.5px;
+  }
+
+  .form-card {
+    padding: 22px;
+    border-radius: 22px;
+  }
+
+  .form-card label {
+    font-size: 14.5px;
+  }
+
+  textarea {
+    min-height: 120px;
+    padding: 14px;
+  }
+
+  .quote-card {
+    padding: 24px 26px;
+  }
+
+  .quote-card p {
+    font-size: 15.5px;
+  }
+
+  /* ---- TAB CHĂM SÓC ---- */
+  .cycle-calendar-widget {
+    padding: 22px 24px !important;
+  }
+
+  /* Ô ngày lịch cao cân đối, không bị dẹt */
+  .cycle-calendar-widget > div:nth-last-of-type(2) {
+    gap: 8px !important;
+  }
+
+  .cycle-calendar-widget > div:nth-last-of-type(2) button {
+    height: 52px !important;
+    font-size: 15px !important;
+    border-radius: 14px !important;
+  }
+
+  /* 4 nhãn chú thích gom đều vào giữa, chữ to dễ đọc */
+  .cycle-calendar-widget > div:last-of-type {
+    justify-content: center !important;
+    gap: 12px !important;
+    margin-top: 18px !important;
+    padding-top: 14px !important;
+  }
+
+  .cycle-calendar-widget > div:last-of-type > span {
+    font-size: 12px !important;
+    padding: 6px 12px !important;
+    gap: 6px !important;
+  }
+
+  .care-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 18px;
+  }
+
+  .care-card {
+    padding: 18px 20px;
+    gap: 15px;
+    align-items: flex-start;
+  }
+
+  .care-icon {
+    flex: 0 0 58px;
+    height: 58px;
+  }
+
+  .care-card p {
+    font-size: 13.5px;
+  }
+
+  .medical-note {
+    margin-top: 18px;
+    padding: 18px 24px;
+  }
+
+  .medical-note p {
+    max-width: 520px;
+    font-size: 13.5px;
+  }
+
+  /* ---- TAB THƯ ---- */
+  .letter-face {
+    min-height: 290px;
+    padding: 32px 28px;
+    gap: 14px;
+  }
+
+  .letter-badge {
+    width: 64px;
+    height: 64px;
+    border-radius: 20px;
+  }
+
+  .letter-face-front strong {
+    font-size: 21px;
+  }
+
+  .letter-teaser {
+    font-size: 15px;
+    max-width: 420px;
+  }
+
+  .letter-face-back .letter-body {
+    font-size: 15px;
+    line-height: 1.75;
+  }
+
+  .letter-flip-hint {
+    font-size: 11px;
+  }
+
+  .inbox-row {
+    padding: 16px 20px;
+    gap: 16px;
+  }
+
+  .inbox-avatar {
+    flex: 0 0 50px;
+    height: 50px;
+  }
+
+  .inbox-title {
+    font-size: 15.5px;
+  }
+
+  .inbox-preview {
+    font-size: 13.5px;
+  }
+
+  .inbox-time {
+    font-size: 12.5px;
+  }
+
+  .letter-archive-toggle {
+    padding: 16px 20px;
+    font-size: 15px;
+  }
+
+  /* ---- TAB KITTY: giữ tỷ lệ sân khấu cân đối, không kéo rỗng 900px ---- */
+  .pet-page {
+    margin-top: 0;
+    align-items: center;
+  }
+
+  .pet-page > .kitty-pet-wrap {
+    flex: 0 1 auto;
+    width: 100%;
+    justify-content: center;
+    gap: 18px;
+  }
+
+  .kitty-stats {
+    padding: 16px 20px;
+    gap: 18px;
+  }
+
+  .kitty-stat-head span,
+  .kitty-stat-head strong {
+    font-size: 13px;
+  }
+
+  .kitty-stat-bar {
+    height: 8px;
+  }
+
+  .kitty-stage {
+    flex: 0 0 auto;
+    min-height: 470px;
+    justify-content: center;
+    padding: 32px 24px;
+    gap: 18px;
+  }
+
+  .kitty-sprite-img {
+    width: 290px;
+    height: 290px;
+  }
+
+  .kitty-floor-shadow {
+    width: 164px;
+    height: 18px;
+    margin-top: -8px;
+  }
+
+  .kitty-sound-rings span {
+    width: 250px;
+    height: 250px;
+  }
+
+  .kitty-speech-pill {
+    font-size: 15px;
+    padding: 11px 22px;
+  }
+
+  .kitty-name-badge {
+    font-size: 15px;
+    padding: 8px 18px;
+  }
+
+  .kitty-mic-btn {
+    padding: 16px 20px;
+    font-size: 15px;
+    border-radius: 18px;
+  }
+
+  .kitty-care-actions {
+    gap: 14px;
+  }
+
+  .kitty-action-btn {
+    padding: 18px 12px;
+    font-size: 14px;
+    border-radius: 18px;
+    gap: 8px;
+  }
+
+  /* Thanh điều hướng tràn full đáy, 4 nút tab gom gọn cân xứng ở giữa */
+  .bottom-nav {
+    padding: 10px max(32px, calc((100% - 540px) / 2)) calc(12px + env(safe-area-inset-bottom));
+    gap: 12px;
+  }
+
+  .nav-item {
+    min-height: 54px;
+    font-size: 11.5px;
+  }
+
+  .daily-egg-launcher {
+    right: max(28px, calc((100vw - 760px) / 2));
+    bottom: calc(92px + env(safe-area-inset-bottom));
+    width: 56px;
+    height: 56px;
+  }
+
+  .daily-egg-launcher-image {
+    width: 44px;
+    height: 44px;
+  }
+
+  .daily-egg-modal {
+    width: min(100%, 440px);
+    padding: 32px 28px 26px;
+  }
+
+  /* Popup căn giữa màn hình */
+  .diary-sheet-backdrop,
+  .cycle-symptom-backdrop {
+    align-items: center !important;
+    padding: 24px;
+  }
+
+  .diary-sheet,
+  .cycle-symptom-modal {
+    width: min(100%, 540px) !important;
+    max-width: 540px !important;
+    max-height: 82dvh !important;
+    border-radius: 26px !important;
+    border: 1px solid #f4dce6 !important;
+    padding: 22px 24px !important;
+    box-shadow: 0 20px 60px rgba(92, 59, 74, 0.22) !important;
+    animation: fadeIn 0.2s ease !important;
+  }
+
+  .diary-sheet-handle {
+    display: none;
+  }
+}
+
+/* ---------- iPad ngang & MacBook — Sidebar dọc bên trái + 2 cột ---------- */
+@media (min-width: 1024px) and (orientation: landscape), (min-width: 1180px) {
+  .app-shell:has(.bottom-nav) {
+    padding: 28px 36px 28px 256px;
+  }
+
+  .app-shell:has(.bottom-nav) > .topbar,
+  .app-shell:has(.bottom-nav) > .page,
+  .app-shell:has(.bottom-nav) > .app-footer {
+    max-width: 1120px;
+  }
+
+  /* Sidebar dọc full chiều cao bên trái */
+  .bottom-nav {
+    top: 0;
+    left: 0;
+    right: auto;
+    bottom: 0;
+    width: 220px;
+    padding: 28px 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 8px;
+    border-top: 0;
+    border-right: 1px solid #f3e2ea;
+    box-shadow: 4px 0 24px rgba(142, 80, 96, 0.05);
+  }
+
+  .nav-item {
+    flex: 0 0 auto;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    min-height: 48px;
+    padding: 10px 16px;
+    font-size: 14px;
+    text-align: left;
+  }
+
+  .nav-item.active {
+    transform: none;
+  }
+
+  .nav-item-badge {
+    top: 50%;
+    left: auto;
+    right: 14px;
+    transform: translateY(-50%);
+  }
+
+  .daily-egg-launcher {
+    right: 28px;
+    bottom: 28px;
+  }
+
+  /* Tab Nhà: 2 cột */
+  .page.is-active:has(.hero-card) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+    gap: 20px 28px;
+    align-items: start;
+  }
+
+  .page.is-active:has(.hero-card) > .hero-card {
+    grid-column: 1;
+    grid-row: 1;
+    min-height: 250px;
+    padding: 28px 30px;
+  }
+
+  .hero-card h2 {
+    font-size: 32px;
+  }
+
+  .hero-kitty {
+    width: 185px;
+    right: 16px;
+  }
+
+  .page.is-active:has(.hero-card) > .section-block {
+    grid-column: 1;
+    grid-row: 2;
+    margin-top: 0;
+  }
+
+  .page.is-active:has(.hero-card) > .quote-card {
+    grid-column: 1;
+    grid-row: 3;
+    margin-top: 0;
+  }
+
+  .page.is-active:has(.hero-card) > .home-diary-section {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    margin-top: 0;
+  }
+
+  /* Tab Chăm sóc: 2 cột */
+  .page.is-active:has(.cycle-calendar-widget) {
+    display: grid;
+    grid-template-columns: minmax(380px, 1.05fr) minmax(0, 0.95fr);
+    gap: 20px 28px;
+    align-items: start;
+  }
+
+  .page.is-active:has(.cycle-calendar-widget) > .cycle-calendar-widget {
+    grid-column: 1;
+    grid-row: 1;
+    padding: 18px !important;
+  }
+
+  .cycle-calendar-widget > div:nth-last-of-type(2) button {
+    height: 44px !important;
+    font-size: 13.5px !important;
+  }
+
+  .cycle-calendar-widget > div:last-of-type {
+    gap: 8px !important;
+  }
+
+  .cycle-calendar-widget > div:last-of-type > span {
+    font-size: 11px !important;
+    padding: 5px 9px !important;
+  }
+
+  .page.is-active:has(.cycle-calendar-widget) > .medical-note {
+    grid-column: 1;
+    grid-row: 2;
+    margin-top: 0;
+  }
+
+  .page.is-active:has(.cycle-calendar-widget) > .care-list {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    grid-template-columns: 1fr;
+    margin-top: 0;
+    gap: 14px;
+  }
+
+  /* Tab Thư: 2 cột */
+  .inbox-section:has(.letter-flip-scene) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: 12px 24px;
+    align-items: start;
+  }
+
+  .inbox-section:has(.letter-flip-scene) > .inbox-section-head {
+    grid-column: 1 / -1;
+  }
+
+  .inbox-section:has(.letter-flip-scene) > .today-letters-list {
+    margin-top: 0;
+  }
+
+  .letter-archive-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  /* Tab Kitty: 2 cột */
+  .pet-page > .kitty-pet-wrap {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.85fr);
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas:
+      'stage stats'
+      'stage actions'
+      'stage mic';
+    gap: 18px 26px;
+    align-items: start;
+  }
+
+  .kitty-stage {
+    grid-area: stage;
+    min-height: 460px;
+  }
+
+  .kitty-sprite-img {
+    width: 260px;
+    height: 260px;
+  }
+
+  .kitty-stats {
+    grid-area: stats;
+    grid-template-columns: 1fr;
+    gap: 14px;
+    padding: 20px;
+  }
+
+  .kitty-care-actions {
+    grid-area: actions;
+    gap: 12px;
+  }
+
+  .kitty-mic-btn {
+    grid-area: mic;
+    align-self: start;
+  }
+}
+
+/* Hiệu ứng hover chuột trên MacBook & iPad có trackpad */
+@media (hover: hover) {
+  .nav-item:hover:not(.active) {
+    background: #fff5f9;
+    color: #bd5e82;
+  }
+
+  .mood-button:hover:not(.selected),
+  .kitty-action-btn:hover,
+  .diary-toggle-btn:hover,
+  .letter-archive-toggle:hover,
+  .diary-view-all-btn:hover {
+    border-color: #eab3c8;
+    background: #fff7fa;
+  }
+
+  .inbox-row:hover {
+    background: #fff7fa;
+  }
+
+  .primary-button:hover:not(:disabled),
+  .kitty-mic-btn:hover {
+    filter: brightness(1.04);
+  }
+
+  .daily-egg-launcher:hover {
+    transform: scale(1.07);
+  }
+
+  .daily-egg-shell:hover {
+    filter: drop-shadow(0 8px 16px rgba(217, 120, 157, 0.25));
+  }
 }

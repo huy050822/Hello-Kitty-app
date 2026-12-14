@@ -577,7 +577,7 @@ export const CycleCalendarCard: FC = () => {
                 onClick={() => handleDayClick(dateStr)}
                 style={{
                   position: 'relative',
-                  height: '40px',
+                  height: 'clamp(40px, 5vw, 56px)',
                   borderRadius: '12px',
                   backgroundColor: bg,
                   color,
@@ -733,6 +733,7 @@ export const CycleCalendarCard: FC = () => {
       {selectedDate &&
         createPortal(
         <div
+          className="cycle-symptom-backdrop"
           style={{
             position: 'fixed',
             inset: 0,
@@ -744,6 +745,7 @@ export const CycleCalendarCard: FC = () => {
           }}
         >
           <div
+            className="cycle-symptom-modal"
             style={{
               width: '100%',
               maxWidth: '420px',

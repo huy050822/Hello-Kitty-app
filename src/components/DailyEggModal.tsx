@@ -304,10 +304,15 @@ const DAILY_FORTUNE_UPDATED_EVENT = 'daily-fortune-updated'
 const LOCAL_EGG_SELECTION_KEY = 'hello-kitty-daily-egg-selection'
 const LOCAL_EGG_PROGRESS_KEY = 'hello-kitty-daily-egg-progress-v1'
 const EGG_NUMBERS = [
-  2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
+  2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22,
 ] as const
 const VN_TIME_OFFSET_MS = 7 * 60 * 60 * 1000
 const EGG_SLOT_HOURS = [0, 9, 15, 18, 22] as const
+const HAPTIC_PATTERNS: Record<number, number[]> = {
+  1: [35, 30, 35],
+  2: [55, 35, 65],
+  3: [80, 35, 80, 35, 130],
+}
 
 type EggNumber = (typeof EGG_NUMBERS)[number]
 type EggSlot = (typeof EGG_SLOT_HOURS)[number]
@@ -548,6 +553,7 @@ export function DailyEggModal() {
   const lastShakeTimeRef = useRef(0)
   const isOpeningRef = useRef(false)
   const wobbleTimerRef = useRef<number | null>(null)
+  const hapticLabelRef = useRef<HTMLLabelElement | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -769,48 +775,68 @@ export function DailyEggModal() {
     }
   }, [])
 
-  const triggerShakeStep = useCallback(() => {
-    if (
-      todayFortune ||
-      isRevealing ||
-      isOpeningRef.current
-    ) {
-      return
+  const triggerDeviceHaptic = useCallback((level: number) => {
+    // Android: rung tăng dần theo nấc nứt 1 -> 2 -> 3
+    if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+      navigator.vibrate(HAPTIC_PATTERNS[level] ?? [40, 30, 40])
     }
 
-    const now = Date.now()
-    if (now - lastShakeTimeRef.current < 450) return
-    lastShakeTimeRef.current = now
+    // iPhone (iOS 17.4+ Safari / PWA): gọi Taptic Engine qua native switch
+    hapticLabelRef.current?.click()
+  }, [])
 
-    if ('vibrate' in navigator) navigator.vibrate([40, 30, 40])
+  const triggerShakeStep = useCallback(
+    (skipHaptic = false) => {
+      if (todayFortune || isRevealing || isOpeningRef.current) {
+        return
+      }
 
-    setIsWobbling(true)
-    if (wobbleTimerRef.current !== null) {
-      window.clearTimeout(wobbleTimerRef.current)
-    }
-    wobbleTimerRef.current = window.setTimeout(() => setIsWobbling(false), 500)
+      const now = Date.now()
+      if (now - lastShakeTimeRef.current < 450) return
+      lastShakeTimeRef.current = now
 
-    shakeCountRef.current += 1
-    const nextCount = Math.min(shakeCountRef.current, 3)
-    shakeCountRef.current = nextCount
-    setShakeCount(nextCount)
+      shakeCountRef.current += 1
+      const nextCount = Math.min(shakeCountRef.current, 3)
+      shakeCountRef.current = nextCount
 
-    if (nextCount >= 3) void revealFortune()
-  }, [isRevealing, revealFortune, todayFortune])
+      if (!skipHaptic) {
+        triggerDeviceHaptic(nextCount)
+      }
+
+      setIsWobbling(true)
+      if (wobbleTimerRef.current !== null) {
+        window.clearTimeout(wobbleTimerRef.current)
+      }
+      // Nhỏ hơn cooldown 450ms để animation CSS luôn khởi động lại mượt ở lần bấm kế tiếp
+      wobbleTimerRef.current = window.setTimeout(() => setIsWobbling(false), 420)
+
+      setShakeCount(nextCount)
+
+      if (nextCount >= 3) void revealFortune()
+    },
+    [isRevealing, revealFortune, todayFortune, triggerDeviceHaptic],
+  )
 
   const enableMotionSensor = useCallback(async () => {
+    if (todayFortune || isRevealing || isOpeningRef.current) return
+    if (Date.now() - lastShakeTimeRef.current < 450) return
+
     if (motionEnabled) {
       triggerShakeStep()
       return
     }
 
+    const nextPreviewStep = Math.min(shakeCountRef.current + 1, 3)
     const MotionEvent = window.DeviceMotionEvent as
       | DeviceMotionPermissionConstructor
       | undefined
 
     if (MotionEvent && typeof MotionEvent.requestPermission === 'function') {
+      const permissionPromise = MotionEvent.requestPermission()
+      // Gọi rung đồng bộ trong đúng user gesture trước khi await
+      triggerDeviceHaptic(nextPreviewStep)
       try {
-        const permission = await MotionEvent.requestPermission()
+        const permission = await permissionPromise
         if (permission === 'granted') {
           setMotionEnabled(true)
         } else {
@@ -820,12 +846,12 @@ export function DailyEggModal() {
         console.error('Không thể xin quyền cảm biến chuyển động:', error)
         setStatusMessage('Không bật được cảm biến; cậu vẫn có thể chạm trứng 3 lần.')
       }
-    } else {
-      setMotionEnabled(true)
+      triggerShakeStep(true)
+      return
     }
 
     triggerShakeStep()
-  }, [motionEnabled, triggerShakeStep])
+  }, [isRevealing, motionEnabled, todayFortune, triggerDeviceHaptic, triggerShakeStep])
 
   useEffect(() => {
     if (!isOpen || todayFortune || !motionEnabled) return
@@ -874,6 +900,17 @@ export function DailyEggModal() {
 
   return (
     <>
+      <span className="daily-egg-haptic-proxy" aria-hidden="true">
+        <input
+          id="daily-egg-haptic-switch"
+          type="checkbox"
+          tabIndex={-1}
+          ref={(el) => {
+            if (el) el.setAttribute('switch', '')
+          }}
+        />
+        <label ref={hapticLabelRef} htmlFor="daily-egg-haptic-switch" />
+      </span>
       {hasUnopenedToday && (
         <button
           type="button"
@@ -898,7 +935,9 @@ export function DailyEggModal() {
           onClick={() => setIsOpen(false)}
         >
           <section
-            className={`daily-egg-modal ${todayFortune ? 'has-fortune' : ''}`}
+            className={`daily-egg-modal ${todayFortune ? 'has-fortune' : ''} ${
+              isWobbling ? `is-shaking shake-lvl-${shakeCount}` : ''
+            }`}
             role="dialog"
             aria-modal="true"
             aria-labelledby="daily-egg-title"
@@ -932,7 +971,9 @@ export function DailyEggModal() {
         
                 <button
                   type="button"
-                  className={`daily-egg-shell ${isWobbling ? 'is-wobbling' : ''}`}
+                  className={`daily-egg-shell ${
+                    isWobbling ? `is-wobbling shake-lvl-${shakeCount}` : ''
+                  }`}
                   onClick={() => void enableMotionSensor()}
                   aria-label={`Lắc hoặc chạm để làm nứt trứng, tiến độ ${shakeCount} trên 3`}
                 >
